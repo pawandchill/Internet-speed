@@ -1,0 +1,1824 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Seth Ai" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2307111f'/%3E%3Cpath d='M43 20c-3-4-7.5-6-12.5-6C22 14 16 18.5 16 25c0 12.5 24.5 6.8 24.5 18.2C40.5 49.5 35 54 27 54c-5.5 0-10.5-2.5-13.5-6.8' fill='none' stroke='%2300b7eb' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='47' cy='45' r='4' fill='%23ff5a1f'/%3E%3C/svg%3E" />
+    <title>Seth Ai — Speed Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3f8;
+        --panel: #ffffff;
+        --panel-2: #e8eef6;
+        --ink: #07111f;
+        --muted: #5b6b80;
+        --line: #d7e0ec;
+        --brand: #0057ff;
+        --cyan: #00a9dd;
+        --up: #f04e12;
+        --good: #07875a;
+        --violet: #6c3df4;
+        --accent: var(--brand);
+        --shadow: 0 20px 55px rgba(7, 25, 55, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #050b14;
+          --panel: #0b1524;
+          --panel-2: #111e31;
+          --ink: #f3f7fc;
+          --muted: #9aabc0;
+          --line: #1d2d44;
+          --brand: #4d8dff;
+          --cyan: #25c3f2;
+          --up: #ff7438;
+          --good: #31d69a;
+          --violet: #a583ff;
+          --shadow: 0 20px 55px rgba(0, 0, 0, .42);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      html, body { margin: 0; }
+      body {
+        background:
+          linear-gradient(var(--line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--line) 1px, transparent 1px),
+          var(--bg);
+        background-size: 72px 72px;
+        background-position: center top;
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { min-height: 2.75rem; font: inherit; cursor: pointer; }
+      button:focus-visible, a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 20px 58px; }
+
+      /* Brand */
+      header {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 18px; flex-wrap: wrap; padding: 4px 0 18px;
+      }
+      .brand { display: flex; align-items: center; gap: 13px; }
+      .brand-mark {
+        width: 52px; height: 52px; border-radius: 15px; flex: none;
+        background: #07111f; color: #fff; display: grid; place-items: center;
+        box-shadow: 0 10px 26px rgba(0, 87, 255, .22);
+      }
+      .brand-name { font-size: 1.85rem; font-weight: 900; letter-spacing: -.045em; line-height: .95; }
+      .brand-name span { color: var(--brand); }
+      .brand-sub {
+        font-size: .72rem; color: var(--muted); margin-top: 5px; font-weight: 800;
+        letter-spacing: .22em; text-transform: uppercase;
+      }
+      .server {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: .78rem; color: var(--muted); text-align: right; line-height: 1.55;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 9px 13px;
+      }
+      .server b { color: var(--ink); font-weight: 600; }
+
+      /* Test console */
+      .console {
+        position: relative; overflow: hidden;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 28px;
+        box-shadow: var(--shadow); padding: 26px;
+      }
+      .console::before {
+        content: ""; position: absolute; inset: 0 0 auto; height: 6px;
+        background: linear-gradient(90deg, var(--brand) 0 58%, var(--cyan) 58% 76%, var(--up) 76% 100%);
+      }
+      .mode-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        flex-wrap: wrap; margin-bottom: 22px;
+      }
+      .mode-label { font-weight: 850; letter-spacing: -.015em; }
+      .mode-label small { display: block; color: var(--muted); font-weight: 550; margin-top: 3px; letter-spacing: 0; }
+      .segmented {
+        display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px;
+        background: var(--panel-2); border: 1px solid var(--line); max-width: 100%;
+      }
+      .segmented button {
+        border: 0; border-radius: 999px; padding: 9px 15px; background: transparent;
+        color: var(--muted); font-weight: 800; font-size: .88rem; white-space: nowrap;
+      }
+      .segmented button[aria-pressed="true"] { background: #07111f; color: #fff; }
+      .segmented button:disabled { opacity: .55; cursor: default; }
+      .hero-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(320px, .98fr); gap: 30px; align-items: center; }
+      .phase {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: .9rem; font-weight: 900; letter-spacing: .15em; text-transform: uppercase;
+        color: var(--accent); transition: color .3s;
+      }
+      .phase .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+      .phase.idle .dot { animation: none; background: var(--good); }
+      @keyframes pulse { 50% { opacity: .25; transform: scale(.8); } }
+      .big { display: flex; align-items: baseline; gap: 14px; margin-top: 2px; line-height: .92; }
+      .big-num {
+        font-size: clamp(6rem, 15vw, 11.5rem); font-weight: 900; letter-spacing: -.06em;
+        font-variant-numeric: tabular-nums;
+      }
+      .big-unit .mbps { font-size: clamp(1.45rem, 4vw, 2.25rem); font-weight: 900; letter-spacing: -.02em; }
+      .big-unit .mbs { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--muted); font-size: .95rem; margin-top: 5px; }
+      .status { color: var(--muted); font-size: 1rem; min-height: 1.5em; margin-top: 10px; font-weight: 550; line-height: 1.45; }
+      .scale { margin-top: 24px; }
+      .scale-track { position: relative; height: 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+      .scale-fill { position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 99px; background: var(--accent); transition: width .18s linear, background .3s; }
+      .scale-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .72rem; color: var(--muted); }
+      .chart-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 20px; padding: 16px; min-width: 0; }
+      .chart-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+      .chart-title { font-weight: 850; letter-spacing: -.01em; }
+      .chart-legend { display: flex; gap: 13px; font-size: .8rem; color: var(--muted); font-weight: 700; }
+      .chart-legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; border-radius: 9px; vertical-align: middle; margin-right: 6px; background: var(--brand); }
+      .chart-legend .up::before { background: var(--up); }
+      #speedChart { display: block; width: 100%; height: 218px; }
+      .chart-note { color: var(--muted); font-size: .8rem; margin-top: 7px; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .steps { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+      .step {
+        display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 99px; min-height: 36px;
+        border: 1px solid var(--line); background: var(--panel); font-size: .86rem; font-weight: 750; color: var(--muted);
+      }
+      .step.active { color: var(--ink); border-color: var(--accent); }
+      .step.done { color: var(--good); border-color: var(--good); }
+      .step .tick { display: none; }
+      .step.done .tick { display: inline; }
+      .progress { height: 5px; margin: 17px auto 0; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+      .progress > div { height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .2s linear, background .3s; }
+
+      /* Metrics */
+      .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+      .card {
+        background: var(--panel); border: 1.5px solid var(--line); border-radius: 20px;
+        padding: 18px; box-shadow: var(--shadow); transition: border-color .25s;
+      }
+      .card.active-down { border-color: var(--brand); }
+      .card.active-up { border-color: var(--up); }
+      .card-label { display: flex; align-items: center; gap: 7px; font-size: .8rem; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+      .card.down .card-label { color: var(--brand); }
+      .card.up .card-label { color: var(--up); }
+      .card-value { margin-top: 10px; font-size: 2.45rem; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+      .card-value small { font-size: .98rem; font-weight: 800; color: var(--muted); letter-spacing: 0; }
+      .card-sub { margin-top: 8px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .78rem; color: var(--muted); min-height: 1.25em; line-height: 1.45; }
+      .advanced { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 14px; }
+      .advanced > div { background: #07111f; color: #f3f7fc; border-radius: 20px; padding: 17px 18px; }
+      .advanced .a-label { color: #9fb2c9; font-size: .76rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+      .advanced .a-value { font-size: 1.75rem; font-weight: 900; letter-spacing: -.03em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+      .advanced .a-sub { color: #b8c7da; font-size: .83rem; line-height: 1.45; margin-top: 5px; }
+      .advanced .score-value { color: #31d69a; }
+      .verdict { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+      .verdict[hidden] { display: none; }
+      .verdict > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+      .verdict .v-big { font-size: 1.28rem; font-weight: 900; letter-spacing: -.02em; }
+      .verdict .v-label { color: var(--muted); font-size: .88rem; margin-top: 3px; line-height: 1.45; }
+
+      .controls { display: flex; justify-content: center; gap: 11px; flex-wrap: wrap; margin-top: 28px; }
+      .btn {
+        border-radius: 999px; padding: 13px 25px; font-weight: 850; font-size: .98rem;
+        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+        transition: transform .12s, opacity .2s;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); padding-inline: 36px; }
+      .btn.dark { background: #07111f; color: #fff; border-color: #07111f; }
+      .btn[hidden] { display: none; }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .error {
+        max-width: 720px; margin: 22px auto 0; padding: 14px 18px; border-radius: 14px;
+        background: var(--panel); border: 1.5px solid var(--up); color: var(--ink);
+        font-size: .95rem; line-height: 1.5; text-align: center;
+      }
+      .error[hidden] { display: none; }
+
+      section.block { margin-top: 42px; }
+      .section-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; flex-wrap: wrap; margin-bottom: 15px; }
+      h2 { font-size: 1.45rem; font-weight: 900; letter-spacing: -.03em; margin: 0; }
+      .section-head p { color: var(--muted); margin: 5px 0 0; line-height: 1.5; max-width: 680px; }
+      .details {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; overflow: hidden;
+        background: var(--line); border: 1px solid var(--line); border-radius: 20px;
+      }
+      .details > div { background: var(--panel); padding: 16px 18px; min-width: 0; }
+      .details dt { color: var(--muted); font-size: .76rem; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; }
+      .details dd { margin: 7px 0 0; font-weight: 800; overflow-wrap: anywhere; line-height: 1.4; }
+      .details dd.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .86rem; font-weight: 600; }
+
+      .history-summary { color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .82rem; }
+      .history-empty { color: var(--muted); font-size: .94rem; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+      .history-row {
+        display: grid; grid-template-columns: 1.1fr auto auto auto auto; gap: 18px; align-items: baseline;
+        padding: 14px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums;
+      }
+      .history-row .when { color: var(--muted); font-size: .9rem; font-weight: 600; }
+      .history-row .h-down { font-weight: 900; color: var(--brand); }
+      .history-row .h-up { font-weight: 900; color: var(--up); }
+      .history-row .h-meta { color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .82rem; }
+
+      .features { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+      .feature { display: grid; grid-template-columns: 42px 1fr; gap: 13px; padding: 16px 0; border-top: 1px solid var(--line); }
+      .feature .num { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--brand); font-weight: 700; padding-top: 2px; }
+      .feature h3 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+      .feature p { margin: 5px 0 0; color: var(--muted); line-height: 1.55; font-size: .92rem; }
+
+      .download {
+        background: #07111f; color: #f3f7fc; border-radius: 28px; padding: 28px;
+        display: grid; grid-template-columns: 1fr 1fr; gap: 30px; box-shadow: var(--shadow);
+      }
+      .download h2 { color: #fff; }
+      .download p { color: #b8c7da; line-height: 1.6; }
+      .download .btn { background: #00b7eb; border-color: #00b7eb; color: #03111f; margin-top: 8px; }
+      .download ol { margin: 0; padding-left: 1.25rem; color: #dbe7f5; line-height: 1.65; }
+      .download li + li { margin-top: 8px; }
+      .download code { font-family: "IBM Plex Mono", ui-monospace, monospace; color: #fff; }
+      footer { margin-top: 42px; color: var(--muted); font-size: .87rem; line-height: 1.65; text-align: center; }
+      footer strong { color: var(--ink); }
+
+      @media (max-width: 860px) {
+        .hero-grid { grid-template-columns: 1fr; }
+        .cards, .advanced { grid-template-columns: 1fr 1fr; }
+        .details { grid-template-columns: 1fr 1fr; }
+        .download { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 620px) {
+        .wrap { padding: 15px 14px 48px; }
+        header { align-items: flex-start; }
+        .brand-mark { width: 46px; height: 46px; border-radius: 13px; }
+        .brand-name { font-size: 1.55rem; }
+        .server { text-align: left; width: 100%; }
+        .console { padding: 22px 18px; border-radius: 23px; }
+        .segmented { width: 100%; }
+        .segmented button { flex: 1; padding-inline: 8px; font-size: .82rem; }
+        .big { gap: 10px; }
+        #speedChart { height: 176px; }
+        .card-value { font-size: 2rem; }
+        .verdict, .features { grid-template-columns: 1fr; }
+        .details { grid-template-columns: 1fr; }
+        .history-row { grid-template-columns: 1fr auto auto; gap: 12px; }
+        .history-row .h-meta { display: none; }
+        .download { padding: 23px 20px; border-radius: 23px; }
+        .controls .btn { flex: 1 1 42%; padding-inline: 14px; }
+        .controls .btn.primary { flex-basis: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .phase .dot { animation: none; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand" aria-label="Seth Ai Speed Lab">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <path d="M43 20c-3-4-7.5-6-12.5-6C22 14 16 18.5 16 25c0 12.5 24.5 6.8 24.5 18.2C40.5 49.5 35 54 27 54c-5.5 0-10.5-2.5-13.5-6.8" stroke="#00b7eb" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="47" cy="45" r="4" fill="#ff5a1f"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Seth <span>Ai</span></div>
+            <div class="brand-sub">Speed Lab</div>
+          </div>
+        </div>
+        <div class="server" id="serverInfo">Finding your nearest test server…</div>
+      </header>
+
+      <main>
+        <section class="console" aria-label="Internet speed test">
+          <div class="mode-row">
+            <div class="mode-label">
+              Test mode
+              <small id="modeDescription">Pro Accuracy: 12s each way, up to 8 download / 6 upload streams.</small>
+            </div>
+            <div class="segmented" role="group" aria-label="Choose test mode">
+              <button type="button" data-mode="accuracy" aria-pressed="true">Pro Accuracy</button>
+              <button type="button" data-mode="standard" aria-pressed="false">Standard</button>
+              <button type="button" data-mode="saver" aria-pressed="false">Data Saver</button>
+            </div>
+          </div>
+
+          <div class="hero-grid">
+            <div>
+              <div class="phase" id="phaseLabel"><span class="dot"></span><span id="phaseText">Ready</span></div>
+              <div class="big">
+                <div class="big-num" id="bigNum">0</div>
+                <div class="big-unit">
+                  <div class="mbps">Mbps</div>
+                  <div class="mbs" id="bigMbs">0 MB/s</div>
+                </div>
+              </div>
+              <div class="status" id="status" aria-live="polite">Your Seth Ai test starts automatically.</div>
+              <div class="scale" aria-hidden="true">
+                <div class="scale-track"><div class="scale-fill" id="scaleFill"></div></div>
+                <div class="scale-ticks"><span>0.1</span><span>1</span><span>10</span><span>100</span><span>1000 Mbps</span></div>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <div class="chart-head">
+                <div class="chart-title">Live throughput</div>
+                <div class="chart-legend"><span>Download</span><span class="up">Upload</span></div>
+              </div>
+              <canvas id="speedChart" aria-label="Live download and upload throughput chart"></canvas>
+              <div class="chart-note" id="chartNote">Warm-up is excluded from the final sustained result.</div>
+            </div>
+          </div>
+
+          <div class="steps" aria-hidden="true">
+            <span class="step" id="stepPing"><span class="tick">✓</span>Latency</span>
+            <span class="step" id="stepDown"><span class="tick">✓</span>↓ Download</span>
+            <span class="step" id="stepUp"><span class="tick">✓</span>↑ Upload</span>
+            <span class="step" id="stepAnalysis"><span class="tick">✓</span>Analysis</span>
+          </div>
+          <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+        </section>
+
+        <section class="cards" aria-label="Main results">
+          <div class="card down" id="cardDown">
+            <div class="card-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
+              Download
+            </div>
+            <div class="card-value"><span id="downVal">—</span> <small>Mbps</small></div>
+            <div class="card-sub" id="downSub">waiting…</div>
+          </div>
+          <div class="card up" id="cardUp">
+            <div class="card-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3M6 9l6-6 6 6M4 21h16"/></svg>
+              Upload
+            </div>
+            <div class="card-value"><span id="upVal">—</span> <small>Mbps</small></div>
+            <div class="card-sub" id="upSub">waiting…</div>
+          </div>
+          <div class="card" id="cardPing">
+            <div class="card-label">Ping</div>
+            <div class="card-value"><span id="pingVal">—</span> <small>ms</small></div>
+            <div class="card-sub" id="pingSub">waiting…</div>
+          </div>
+          <div class="card" id="cardJitter">
+            <div class="card-label">Jitter</div>
+            <div class="card-value"><span id="jitterVal">—</span> <small>ms</small></div>
+            <div class="card-sub" id="jitterSub">waiting…</div>
+          </div>
+        </section>
+
+        <section class="advanced" aria-label="Advanced connection quality">
+          <div>
+            <div class="a-label">Loaded latency</div>
+            <div class="a-value" id="loadedVal">—</div>
+            <div class="a-sub" id="loadedSub">Ping while the line is saturated</div>
+          </div>
+          <div>
+            <div class="a-label">Bufferbloat</div>
+            <div class="a-value" id="bufferVal">—</div>
+            <div class="a-sub" id="bufferSub">Lag added under load</div>
+          </div>
+          <div>
+            <div class="a-label">Stability</div>
+            <div class="a-value" id="stabilityVal">—</div>
+            <div class="a-sub" id="stabilitySub">Consistency of sustained samples</div>
+          </div>
+          <div>
+            <div class="a-label">Seth Score</div>
+            <div class="a-value score-value" id="scoreVal">—</div>
+            <div class="a-sub" id="scoreSub">Speed, latency and responsiveness</div>
+          </div>
+        </section>
+
+        <section class="verdict" id="verdict" hidden aria-label="What this speed means">
+          <div>
+            <div class="v-big" id="vStream">—</div>
+            <div class="v-label" id="vStreamLabel">Streaming capacity at your download speed</div>
+          </div>
+          <div>
+            <div class="v-big" id="vFile">—</div>
+            <div class="v-label">to download a 1 GB file (game, film, backup)</div>
+          </div>
+          <div>
+            <div class="v-big" id="vCall">—</div>
+            <div class="v-label" id="vCallLabel">Video calls &amp; gaming, from upload + ping</div>
+          </div>
+        </section>
+
+        <div class="error" id="errorBox" hidden></div>
+
+        <div class="controls">
+          <button class="btn primary" id="mainBtn" type="button">Start test</button>
+          <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+          <button class="btn" id="copyBtn" type="button" hidden>Copy results</button>
+          <button class="btn dark" id="cardBtn" type="button" hidden>Save result card</button>
+        </div>
+
+        <section class="block" aria-label="Connection details">
+          <div class="section-head">
+            <div>
+              <h2>Connection details</h2>
+              <p>The server and path used for this measurement, plus exactly how much data the test consumed.</p>
+            </div>
+          </div>
+          <dl class="details">
+            <div><dt>Test server</dt><dd id="detailServer">Finding nearest edge…</dd></div>
+            <div><dt>Your IP</dt><dd class="mono" id="detailIp">—</dd></div>
+            <div><dt>Protocol</dt><dd id="detailProtocol">—</dd></div>
+            <div><dt>Browser connection</dt><dd id="detailConnection">Checking…</dd></div>
+            <div><dt>Method</dt><dd id="detailMethod">Pro Accuracy · sustained p90</dd></div>
+            <div><dt>Data used</dt><dd class="mono" id="dataUsed">0 MB</dd></div>
+          </dl>
+        </section>
+
+        <section class="block" aria-label="Previous runs this session">
+          <div class="section-head">
+            <div>
+              <h2>Runs this session</h2>
+              <p>Compare repeat tests without leaving Seth Ai. History stays in this tab session.</p>
+            </div>
+            <div class="history-summary" id="historySummary">No completed runs yet</div>
+          </div>
+          <div id="historyList"><div class="history-empty">Your first completed result will land here.</div></div>
+        </section>
+
+        <section class="block" aria-label="Seth Ai features">
+          <div class="section-head">
+            <div>
+              <h2>Built into Seth Ai</h2>
+              <p>Important features added for accuracy, diagnosis and sharing—not just a single headline number.</p>
+            </div>
+          </div>
+          <div class="features">
+            <div class="feature"><div class="num">01</div><div><h3>Pro Accuracy engine</h3><p>Longer 12-second phases, adaptive parallel streams, warm-up removal and a sustained 90th-percentile result to track Ookla-style capacity closely. If a browser or blocker stops the primary engine, Seth Ai automatically retries with a compatibility engine and a fallback server instead of failing.</p></div></div>
+            <div class="feature"><div class="num">02</div><div><h3>Loaded latency &amp; bufferbloat</h3><p>Measures ping while downloading and uploading, then grades the extra lag that makes calls and games stutter.</p></div></div>
+            <div class="feature"><div class="num">03</div><div><h3>Live graph, peak &amp; stability</h3><p>Watch throughput in real time and see whether the line is steady or saw-toothing under load.</p></div></div>
+            <div class="feature"><div class="num">04</div><div><h3>Seth Score &amp; real-world verdicts</h3><p>One 0–100 score plus streaming, file-download, gaming and video-call guidance.</p></div></div>
+            <div class="feature"><div class="num">05</div><div><h3>Server &amp; connection details</h3><p>Nearest edge location, IP, protocol, browser connection estimate, test method and data consumed.</p></div></div>
+            <div class="feature"><div class="num">06</div><div><h3>History, copy &amp; result card</h3><p>Session history with best/average, one-tap copied report and a branded Seth Ai PNG result card.</p></div></div>
+            <div class="feature"><div class="num">07</div><div><h3>Three test modes</h3><p>Pro Accuracy for the closest capacity reading, Standard for everyday checks and Data Saver for limited mobile data.</p></div></div>
+            <div class="feature"><div class="num">08</div><div><h3>Downloadable standalone app</h3><p>Save Seth Ai as one HTML file and open it in any modern browser—no account or installation package needed.</p></div></div>
+          </div>
+        </section>
+
+        <section class="block download" aria-label="Download Seth Ai">
+          <div>
+            <h2>Download Seth Ai</h2>
+            <p>Save the complete speed test as <code>Seth-Ai-Speed-Test.html</code>. It keeps the Seth Ai branding, all three modes and every feature above.</p>
+            <button class="btn" id="downloadAppBtn" type="button">Download Seth Ai app</button>
+          </div>
+          <ol>
+            <li>Tap <strong>Download Seth Ai app</strong> and save the HTML file.</li>
+            <li>Open <code>Seth-Ai-Speed-Test.html</code> in Chrome, Safari, Edge or Firefox.</li>
+            <li>Keep internet on—the test must reach the measurement server.</li>
+            <li>Optional: bookmark it, or use your browser’s <strong>Add to Home Screen</strong> option for app-like access.</li>
+          </ol>
+        </section>
+      </main>
+
+      <footer>
+        <strong>Accuracy note:</strong> Seth Ai is designed to track Ookla closely by saturating the line with adaptive parallel streams,
+        discarding warm-up and reporting sustained throughput. No two testers can guarantee identical numbers because Ookla may use a
+        different—sometimes ISP-hosted—server and protocol, while Seth Ai uses your nearest Cloudflare edge (or a labelled fallback server if that path is blocked). For the fairest comparison,
+        run both back-to-back on the same device, Wi-Fi network and VPN setting.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var DOWN_URL = "https://speed.cloudflare.com/__down";
+        var UP_URL = "https://speed.cloudflare.com/__up";
+        var TRACE_URL = "https://speed.cloudflare.com/cdn-cgi/trace";
+        var MODES = {
+          accuracy: {
+            label: "Pro Accuracy", description: "Pro Accuracy: 12s each way, up to 8 download / 6 upload streams.",
+            pingProbes: 15, downMs: 12000, upMs: 12000, downStreams: 8, upStreams: 6,
+            downChunk: 25000000, downStart: 2000000, upChunk: 8000000, upStart: 524288, warmupMs: 2500
+          },
+          standard: {
+            label: "Standard", description: "Standard: 8s each way, up to 6 download / 4 upload streams.",
+            pingProbes: 11, downMs: 8000, upMs: 8000, downStreams: 6, upStreams: 4,
+            downChunk: 15000000, downStart: 2000000, upChunk: 6000000, upStart: 524288, warmupMs: 2000
+          },
+          saver: {
+            label: "Data Saver", description: "Data Saver: 5s each way with fewer streams for limited data.",
+            pingProbes: 7, downMs: 5000, upMs: 5000, downStreams: 3, upStreams: 2,
+            downChunk: 5000000, downStart: 1000000, upChunk: 2000000, upStart: 262144, warmupMs: 1000
+          }
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+        var els = {
+          server: $("serverInfo"), modeDescription: $("modeDescription"),
+          phase: $("phaseLabel"), phaseText: $("phaseText"), bigNum: $("bigNum"), bigMbs: $("bigMbs"),
+          status: $("status"), scaleFill: $("scaleFill"), progress: $("progressFill"),
+          chart: $("speedChart"), chartNote: $("chartNote"),
+          stepPing: $("stepPing"), stepDown: $("stepDown"), stepUp: $("stepUp"), stepAnalysis: $("stepAnalysis"),
+          cardDown: $("cardDown"), cardUp: $("cardUp"),
+          downVal: $("downVal"), downSub: $("downSub"), upVal: $("upVal"), upSub: $("upSub"),
+          pingVal: $("pingVal"), pingSub: $("pingSub"), jitterVal: $("jitterVal"), jitterSub: $("jitterSub"),
+          loadedVal: $("loadedVal"), loadedSub: $("loadedSub"), bufferVal: $("bufferVal"), bufferSub: $("bufferSub"),
+          stabilityVal: $("stabilityVal"), stabilitySub: $("stabilitySub"), scoreVal: $("scoreVal"), scoreSub: $("scoreSub"),
+          verdict: $("verdict"), vStream: $("vStream"), vStreamLabel: $("vStreamLabel"),
+          vFile: $("vFile"), vCall: $("vCall"), vCallLabel: $("vCallLabel"),
+          error: $("errorBox"), mainBtn: $("mainBtn"), stopBtn: $("stopBtn"),
+          copyBtn: $("copyBtn"), cardBtn: $("cardBtn"), downloadAppBtn: $("downloadAppBtn"),
+          detailServer: $("detailServer"), detailIp: $("detailIp"), detailProtocol: $("detailProtocol"),
+          detailConnection: $("detailConnection"), detailMethod: $("detailMethod"), dataUsed: $("dataUsed"),
+          history: $("historyList"), historySummary: $("historySummary")
+        };
+        var modeButtons = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
+
+        var selectedMode = "accuracy";
+        var runId = 0, running = false, stopped = false;
+        var controllers = [], xhrs = [], phaseCleanups = [];
+        var totalDataBytes = 0;
+        var chartPoints = [];
+        var history = [];
+        var serverData = { place: "", colo: "", country: "", ip: "", protocol: "", tls: "", warp: "" };
+        var streamSupported = null; /* null = unknown, set from first response */
+        var probeViaXhr = false;
+        var engineNote = "";
+        var results = freshResults();
+
+        function freshResults() {
+          return {
+            down: null, up: null, downAverage: null, upAverage: null, downPeak: null, upPeak: null,
+            downStability: null, upStability: null, ping: null, pingMedian: null, jitter: null,
+            loadedDown: null, loadedUp: null, loadedWorst: null, bufferAdded: null, bufferGrade: null,
+            stability: null, score: null, scoreGrade: null, mode: selectedMode, completedAt: null
+          };
+        }
+        function mode() { return MODES[selectedMode]; }
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+        function checkAlive(id) { if (id !== runId || stopped) throw new Error("__stopped__"); }
+        function sortedCopy(values) { return values.slice().sort(function (a, b) { return a - b; }); }
+        function median(values) {
+          if (!values.length) return null;
+          var s = sortedCopy(values), mid = Math.floor(s.length / 2);
+          return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+        }
+        function percentile(values, p) {
+          if (!values.length) return null;
+          var s = sortedCopy(values);
+          var idx = clamp(Math.ceil(p * s.length) - 1, 0, s.length - 1);
+          return s[idx];
+        }
+        function mean(values) {
+          if (!values.length) return null;
+          return values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+        }
+        function fmt(mbps) {
+          if (mbps == null || !isFinite(mbps)) return "—";
+          if (mbps >= 100) return String(Math.round(mbps));
+          if (mbps >= 10) return (Math.round(mbps * 10) / 10).toFixed(1).replace(/\.0$/, "");
+          if (mbps >= 1) return (Math.round(mbps * 10) / 10).toFixed(1);
+          if (mbps < 0.01) return "0";
+          return (Math.round(mbps * 100) / 100).toFixed(2);
+        }
+        function fmtMBs(mbps) {
+          if (mbps == null || !isFinite(mbps)) return "— MB/s";
+          var v = mbps / 8;
+          return (v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100) + " MB/s";
+        }
+        function fmtMs(ms) { return ms == null || !isFinite(ms) ? "—" : Math.round(ms) + " ms"; }
+        function escapeHtml(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function setBig(mbps) {
+          els.bigNum.textContent = fmt(mbps);
+          els.bigMbs.textContent = fmtMBs(mbps);
+          var pct = (Math.log10(Math.max(mbps || 0, 0.1)) + 1) / 4 * 100;
+          els.scaleFill.style.width = clamp(pct, 0, 100) + "%";
+        }
+        function setAccent(kind) {
+          document.documentElement.style.setProperty("--accent", kind === "up" ? "var(--up)" : "var(--brand)");
+          els.cardDown.classList.toggle("active-down", kind === "down");
+          els.cardUp.classList.toggle("active-up", kind === "up");
+        }
+        function setStep(el, state) {
+          el.classList.toggle("active", state === "active");
+          el.classList.toggle("done", state === "done");
+        }
+        function updateDataUsed() {
+          var mb = totalDataBytes / 1e6;
+          els.dataUsed.textContent = (mb >= 1000 ? (mb / 1000).toFixed(2) + " GB" : mb.toFixed(mb < 10 ? 1 : 0) + " MB");
+        }
+        function setMode(name) {
+          if (!MODES[name] || running) return;
+          selectedMode = name;
+          modeButtons.forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === name ? "true" : "false");
+          });
+          els.modeDescription.textContent = mode().description;
+          els.detailMethod.textContent = mode().label + " · sustained p90";
+        }
+        function setModeButtonsDisabled(disabled) {
+          modeButtons.forEach(function (btn) { btn.disabled = disabled; });
+        }
+
+        /* ---------- connection + server details ---------- */
+        function updateBrowserConnection() {
+          var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+          if (!navigator.onLine) {
+            els.detailConnection.textContent = "Offline";
+            return;
+          }
+          if (!c) {
+            els.detailConnection.textContent = "Online · browser estimate unavailable";
+            return;
+          }
+          var parts = [];
+          if (c.type) parts.push(c.type);
+          if (c.effectiveType) parts.push(c.effectiveType.toUpperCase());
+          if (c.downlink) parts.push("browser est. ~" + c.downlink + " Mbps");
+          if (c.saveData) parts.push("Save-Data on");
+          els.detailConnection.textContent = parts.join(" · ") || "Online";
+        }
+        function renderServer() {
+          var place = serverData.place || [serverData.colo, serverData.country].filter(Boolean).join(" · ");
+          if (place) {
+            els.server.innerHTML = "Server <b>" + escapeHtml(place) + "</b>" +
+              (serverData.ip ? "<br>Your IP <b>" + escapeHtml(serverData.ip) + "</b>" : "");
+            if (engineNote !== "fallback server") {
+              els.detailServer.textContent = place + (serverData.colo && serverData.place ? " (" + serverData.colo + ")" : "");
+            }
+          }
+          if (serverData.ip) els.detailIp.textContent = serverData.ip;
+          var protocol = [serverData.protocol, serverData.tls].filter(Boolean).join(" · ");
+          if (serverData.warp && serverData.warp !== "off") protocol += (protocol ? " · " : "") + "WARP " + serverData.warp;
+          if (protocol) els.detailProtocol.textContent = protocol.toUpperCase();
+        }
+        function captureHeaders(res) {
+          try {
+            var city = res.headers.get("cf-meta-city") || res.headers.get("city");
+            var country = res.headers.get("cf-meta-country") || res.headers.get("country");
+            var colo = res.headers.get("cf-meta-colo") || res.headers.get("colo");
+            var ip = res.headers.get("cf-meta-ip") || res.headers.get("ip");
+            if (city) serverData.place = [city, country].filter(Boolean).join(", ");
+            if (country) serverData.country = country;
+            if (colo) serverData.colo = colo;
+            if (ip) serverData.ip = ip;
+            renderServer();
+          } catch (e) { /* trace fallback below */ }
+        }
+        function fetchServerTrace(id) {
+          var ctl = new AbortController();
+          controllers.push(ctl);
+          var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 4500);
+          return fetch(TRACE_URL + "?r=" + Math.random(), { cache: "no-store", signal: ctl.signal })
+            .then(function (res) { return res.text(); })
+            .then(function (text) {
+              clearTimeout(timer);
+              if (id !== runId) return;
+              var data = {};
+              text.split(/\n/).forEach(function (line) {
+                var idx = line.indexOf("=");
+                if (idx > 0) data[line.slice(0, idx)] = line.slice(idx + 1).trim();
+              });
+              if (data.colo) serverData.colo = data.colo;
+              if (data.loc) serverData.country = data.loc;
+              if (data.ip) serverData.ip = data.ip;
+              if (data.http) serverData.protocol = data.http;
+              if (data.tls) serverData.tls = data.tls;
+              if (data.warp) serverData.warp = data.warp;
+              renderServer();
+            })
+            .catch(function () { clearTimeout(timer); });
+        }
+
+        /* ---------- chart ---------- */
+        function drawChart() {
+          var canvas = els.chart;
+          var rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var w = Math.round(rect.width), h = Math.round(rect.height);
+          if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+            canvas.width = w * dpr; canvas.height = h * dpr;
+          }
+          var ctx = canvas.getContext("2d");
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var grid = dark ? "rgba(154,171,192,.20)" : "rgba(91,107,128,.20)";
+          var text = dark ? "#9aabc0" : "#5b6b80";
+          var padL = 38, padR = 10, padT = 12, padB = 24;
+          var plotW = w - padL - padR, plotH = h - padT - padB;
+          function yFor(mbps) {
+            var pct = (Math.log10(Math.max(mbps, 0.1)) + 1) / 4;
+            return padT + (1 - clamp(pct, 0, 1)) * plotH;
+          }
+          ctx.font = "11px IBM Plex Mono, monospace";
+          ctx.textBaseline = "middle";
+          [0.1, 1, 10, 100, 1000].forEach(function (v) {
+            var y = yFor(v);
+            ctx.strokeStyle = grid; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+            ctx.fillStyle = text; ctx.textAlign = "right";
+            ctx.fillText(v >= 1 ? String(v) : "0.1", padL - 7, y);
+          });
+          ctx.strokeStyle = grid;
+          ctx.beginPath(); ctx.moveTo(padL + plotW / 2, padT); ctx.lineTo(padL + plotW / 2, padT + plotH); ctx.stroke();
+          ctx.fillStyle = text; ctx.textAlign = "center";
+          ctx.fillText("download", padL + plotW * 0.25, h - 10);
+          ctx.fillText("upload", padL + plotW * 0.75, h - 10);
+
+          ["down", "up"].forEach(function (kind) {
+            var pts = chartPoints.filter(function (p) { return p.kind === kind; });
+            if (pts.length < 2) return;
+            ctx.strokeStyle = kind === "down" ? (dark ? "#4d8dff" : "#0057ff") : (dark ? "#ff7438" : "#f04e12");
+            ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
+            ctx.beginPath();
+            pts.forEach(function (p, i) {
+              var x = padL + (kind === "down" ? p.frac * 0.5 : 0.5 + p.frac * 0.5) * plotW;
+              var y = yFor(Math.max(p.mbps, 0.1));
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            var last = pts[pts.length - 1];
+            var lx = padL + (kind === "down" ? last.frac * 0.5 : 0.5 + last.frac * 0.5) * plotW;
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.beginPath(); ctx.arc(lx, yFor(Math.max(last.mbps, 0.1)), 3.5, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        window.addEventListener("resize", drawChart);
+        if (window.matchMedia) {
+          var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+          if (scheme.addEventListener) scheme.addEventListener("change", drawChart);
+        }
+
+        /* ---------- latency ---------- */
+        function latencyProbe(id) {
+          var ctl = new AbortController();
+          controllers.push(ctl);
+          var t0 = performance.now();
+          return fetch(DOWN_URL + "?bytes=0&r=" + Math.random(), { cache: "no-store", signal: ctl.signal })
+            .then(function (res) {
+              captureHeaders(res);
+              if (streamSupported === null) {
+                streamSupported = !!(res.body && typeof res.body.getReader === "function");
+              }
+              return res.arrayBuffer();
+            })
+            .then(function () { return performance.now() - t0; });
+        }
+        function xhrLatencyProbe(id) {
+          return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            xhrs.push(xhr);
+            var t0 = performance.now();
+            xhr.open("GET", DOWN_URL + "?bytes=0&r=" + Math.random(), true);
+            xhr.timeout = 8000;
+            xhr.onload = function () {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(performance.now() - t0);
+              else reject(new Error("Ping failed (" + xhr.status + ")"));
+            };
+            xhr.onerror = function () { reject(new Error("Ping could not reach the server")); };
+            xhr.ontimeout = function () { reject(new Error("Ping timed out")); };
+            xhr.onabort = function () { reject(new Error("__stopped__")); };
+            xhr.send();
+          });
+        }
+        function probeLatency(id) {
+          return probeViaXhr ? xhrLatencyProbe(id) : latencyProbe(id);
+        }
+        function measurePing(id) {
+          function runProbes() {
+            var cfg = mode();
+            var samples = [];
+            var total = cfg.pingProbes + 2;
+            var failed = false;
+            var chain = Promise.resolve();
+            function one(idx) {
+              return function () {
+                checkAlive(id);
+                if (failed) return null;
+                return probeLatency(id).then(function (dt) {
+                  if (idx >= 2) {
+                    samples.push(dt);
+                    els.pingVal.textContent = Math.round(Math.min.apply(null, samples));
+                    els.pingSub.textContent = "median " + fmtMs(median(samples)) + " · probing…";
+                  }
+                  els.progress.style.width = ((idx + 1) / total * 8) + "%";
+                  return sleep(55);
+                }).catch(function (err) {
+                  if (err && err.message === "__stopped__") throw err;
+                  failed = true;
+                  if (samples.length >= 3) return null;
+                  throw err;
+                });
+              };
+            }
+            for (var i = 0; i < total; i++) chain = chain.then(one(i));
+            return chain.then(function () {
+              if (samples.length < 3) throw new Error("Ping could not reach the server");
+              var jitter = 0;
+              for (var j = 1; j < samples.length; j++) jitter += Math.abs(samples[j] - samples[j - 1]);
+              jitter = samples.length > 1 ? jitter / (samples.length - 1) : 0;
+              return {
+                ping: Math.min.apply(null, samples),
+                median: median(samples),
+                jitter: jitter,
+                samples: samples.length
+              };
+            });
+          }
+          return runProbes().catch(function (err) {
+            if (err && err.message === "__stopped__") throw err;
+            checkAlive(id);
+            if (!probeViaXhr) {
+              probeViaXhr = true;
+              if (streamSupported === null) streamSupported = false;
+              els.status.textContent = "Primary connection blocked — retrying latency with the compatibility engine…";
+              return runProbes();
+            }
+            throw err;
+          });
+        }
+        function startLoadedLatency(id, deadline) {
+          var samples = [];
+          var active = true;
+          var started = performance.now();
+          function loop() {
+            if (!active || stopped || id !== runId || performance.now() >= deadline) return;
+            var t0 = performance.now();
+            probeLatency(id).then(function (dt) {
+              if (active && t0 - started >= 1200 && performance.now() <= deadline + 250) samples.push(dt);
+            }).catch(function () { /* a failed probe does not invalidate throughput */ })
+              .then(function () {
+                if (active && !stopped && id === runId && performance.now() < deadline) {
+                  setTimeout(loop, 420);
+                }
+              });
+          }
+          var first = setTimeout(loop, 650);
+          var handle = {
+            samples: samples,
+            stop: function () { active = false; clearTimeout(first); }
+          };
+          phaseCleanups.push(handle.stop);
+          return handle;
+        }
+
+        /* ---------- throughput sampler ---------- */
+        function makeSampler(kind, getBytes, durationMs, progressFrom, progressTo, onLive) {
+          var start = performance.now();
+          var samples = [{ t: 0, b: 0 }];
+          var smoothed = 0;
+          var lastChart = 0;
+          var timer = setInterval(function () {
+            var t = performance.now() - start;
+            var b = getBytes();
+            samples.push({ t: t, b: b });
+            var ref = samples[0];
+            for (var i = samples.length - 1; i >= 0; i--) {
+              if (t - samples[i].t >= 800) { ref = samples[i]; break; }
+            }
+            var dt = (t - ref.t) / 1000;
+            var inst = dt > 0.05 ? (b - ref.b) * 8 / dt / 1e6 : 0;
+            smoothed = smoothed === 0 ? inst : smoothed * 0.52 + inst * 0.48;
+            onLive(smoothed, t);
+            if (t - lastChart >= 180) {
+              lastChart = t;
+              chartPoints.push({ kind: kind, frac: clamp(t / durationMs, 0, 1), mbps: smoothed });
+              drawChart();
+            }
+            var frac = clamp(t / durationMs, 0, 1);
+            els.progress.style.width = (progressFrom + frac * (progressTo - progressFrom)) + "%";
+          }, 100);
+
+          function bytesAt(t) {
+            var chosen = samples[0];
+            for (var i = 0; i < samples.length; i++) {
+              if (samples[i].t <= t) chosen = samples[i];
+              else break;
+            }
+            return chosen.b;
+          }
+          return {
+            stop: function () { clearInterval(timer); },
+            finish: function () {
+              clearInterval(timer);
+              var endT = performance.now() - start;
+              var endB = getBytes();
+              samples.push({ t: endT, b: endB });
+              var warmup = Math.min(mode().warmupMs, Math.max(0, endT - 1200));
+              var rates = [];
+              for (var t = warmup; t + 500 <= endT; t += 500) {
+                rates.push((bytesAt(t + 500) - bytesAt(t)) * 8 / 0.5 / 1e6);
+              }
+              var sustainedAverage = endT > warmup
+                ? (endB - bytesAt(warmup)) * 8 / ((endT - warmup) / 1000) / 1e6
+                : endB * 8 / Math.max(endT / 1000, 0.001) / 1e6;
+              if (!rates.length) rates = [sustainedAverage];
+              var avgRate = mean(rates);
+              var variance = mean(rates.map(function (r) { return Math.pow(r - avgRate, 2); }));
+              var cv = avgRate > 0 ? Math.sqrt(variance) / avgRate : 1;
+              return {
+                mbps: percentile(rates, 0.9),
+                average: sustainedAverage,
+                peak: Math.max.apply(null, rates),
+                stability: clamp(Math.round(100 - cv * 115), 0, 100),
+                bytes: endB,
+                samples: rates.length
+              };
+            }
+          };
+        }
+        function waitForStreamSlot(id, deadline, delayMs, threshold, getSpeed) {
+          var start = performance.now();
+          function poll() {
+            if (stopped || id !== runId || performance.now() >= deadline) return Promise.resolve(false);
+            if (performance.now() - start >= delayMs) return Promise.resolve(getSpeed() >= threshold);
+            return sleep(120).then(poll);
+          }
+          return poll();
+        }
+
+        /* ---------- download ---------- */
+        function nextChunkSize(prevBytes, elapsedMs, cap) {
+          if (!elapsedMs || elapsedMs < 1) return cap;
+          var rate = prevBytes / (elapsedMs / 1000);
+          return Math.round(clamp(rate * 1.5, 262144, cap));
+        }
+        function measureDownload(id, opts) {
+          opts = opts || { engine: "fetch", url: DOWN_URL, label: "primary engine" };
+          var cfg = mode();
+          var bytes = 0, currentMbps = 0, fatal = 0, stalled = false;
+          var startedAt = performance.now();
+          var deadline = startedAt + cfg.downMs;
+          var loaded = startLoadedLatency(id, deadline);
+          var sampler = makeSampler("down", function () { return bytes; }, cfg.downMs, 8, 54, function (mbps) {
+            currentMbps = mbps;
+            setBig(mbps);
+            els.downVal.textContent = fmt(mbps);
+            els.downSub.textContent = fmtMBs(mbps) + " · measuring…";
+          });
+          phaseCleanups.push(sampler.stop, loaded.stop);
+          var phaseControllers = [], phaseXhrs = [];
+          function abortPhase() {
+            phaseControllers.forEach(function (c) { try { c.abort(); } catch (e) {} });
+            phaseXhrs.forEach(function (x) { try { x.abort(); } catch (e) {} });
+          }
+          var killer = setTimeout(abortPhase, cfg.downMs + 300);
+          var watchdog = setTimeout(function () {
+            if (!bytes && !stopped && id === runId) { stalled = true; abortPhase(); }
+          }, 4000);
+          phaseCleanups.push(function () { clearTimeout(killer); clearTimeout(watchdog); });
+
+          var streamCount = opts.engine === "xhr" ? Math.min(4, cfg.downStreams) : cfg.downStreams;
+          function stream(index) {
+            var initial = Math.min(4, streamCount);
+            var gate = Promise.resolve(true);
+            if (index >= initial) {
+              var secondBatch = index >= initial + 2;
+              gate = waitForStreamSlot(id, deadline, secondBatch ? 2200 : 1200, secondBatch ? 600 : 200, function () { return currentMbps; });
+            }
+            return gate.then(function (allowed) {
+              if (!allowed) return null;
+              var retries = 0;
+              var cap = opts.engine === "xhr" ? Math.min(8388608, cfg.downChunk) : cfg.downChunk;
+              var chunk = opts.fixedBytes || (opts.engine === "xhr" ? Math.min(1048576, cfg.downStart) : cfg.downStart);
+              function addBytes(n) {
+                if (n > 0) { bytes += n; totalDataBytes += n; updateDataUsed(); }
+              }
+              function alive() {
+                return performance.now() < deadline && !stopped && id === runId && !stalled;
+              }
+              function attemptFetch() {
+                if (!alive()) return Promise.resolve(null);
+                var ctl = new AbortController();
+                controllers.push(ctl); phaseControllers.push(ctl);
+                var reqStart = performance.now(), reqBytes = 0;
+                return fetch(opts.url + "?bytes=" + chunk + "&r=" + Math.random(), {
+                  cache: "no-store", signal: ctl.signal
+                }).then(function (res) {
+                  captureHeaders(res);
+                  if (!res.ok) throw new Error("Download request failed (" + res.status + ")");
+                  if (!res.body || typeof res.body.getReader !== "function") {
+                    streamSupported = false;
+                    return res.arrayBuffer().then(function (buf) {
+                      reqBytes = buf.byteLength;
+                      addBytes(reqBytes);
+                    });
+                  }
+                  var reader = res.body.getReader();
+                  function pump() {
+                    return reader.read().then(function (r) {
+                      if (r.done) return null;
+                      reqBytes += r.value.byteLength;
+                      addBytes(r.value.byteLength);
+                      if (performance.now() >= deadline) {
+                        try { ctl.abort(); } catch (e) {}
+                        return null;
+                      }
+                      return pump();
+                    });
+                  }
+                  return pump();
+                }).then(function () {
+                  if (!alive()) return null;
+                  if (reqBytes > 0) {
+                    chunk = nextChunkSize(reqBytes, performance.now() - reqStart,
+                      streamSupported === false ? Math.min(cap, 4194304) : cap);
+                  }
+                  retries = 0;
+                  return attemptFetch();
+                }).catch(function (err) {
+                  if (!alive()) return null;
+                  if (err && err.name === "AbortError") return null;
+                  if (retries < 2) {
+                    retries++;
+                    return sleep(300).then(attemptFetch);
+                  }
+                  fatal++;
+                  return null;
+                });
+              }
+              function attemptXhr() {
+                if (!alive()) return Promise.resolve(null);
+                return new Promise(function (resolve) {
+                  var xhr = new XMLHttpRequest();
+                  xhrs.push(xhr); phaseXhrs.push(xhr);
+                  var reqStart = performance.now(), counted = 0, thisChunk = chunk;
+                  var url = opts.fixedBytes
+                    ? opts.url + "?r=" + Math.random()
+                    : opts.url + "?bytes=" + thisChunk + "&r=" + Math.random();
+                  xhr.open("GET", url, true);
+                  xhr.responseType = "arraybuffer";
+                  function handleFail() {
+                    if (!alive()) { resolve(null); return; }
+                    if (retries < 2) {
+                      retries++;
+                      setTimeout(function () { resolve(attemptXhr()); }, 300);
+                    } else {
+                      fatal++;
+                      resolve(null);
+                    }
+                  }
+                  xhr.onprogress = function (e) {
+                    var loadedBytes = e.loaded || 0;
+                    if (loadedBytes > counted) {
+                      addBytes(loadedBytes - counted);
+                      counted = loadedBytes;
+                    }
+                    if (performance.now() >= deadline) { try { xhr.abort(); } catch (err) {} }
+                  };
+                  xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      var total = (xhr.response && xhr.response.byteLength) || thisChunk;
+                      if (total > counted) { addBytes(total - counted); counted = total; }
+                      if (!alive()) { resolve(null); return; }
+                      if (!opts.fixedBytes && counted > 0) {
+                        chunk = nextChunkSize(counted, performance.now() - reqStart, cap);
+                      }
+                      retries = 0;
+                      resolve(attemptXhr());
+                    } else {
+                      handleFail();
+                    }
+                  };
+                  xhr.onerror = handleFail;
+                  xhr.ontimeout = handleFail;
+                  xhr.onabort = function () { resolve(null); };
+                  try { xhr.send(); } catch (e) { handleFail(); }
+                });
+              }
+              return opts.engine === "xhr" ? attemptXhr() : attemptFetch();
+            });
+          }
+
+          var jobs = [];
+          for (var i = 0; i < streamCount; i++) jobs.push(stream(i));
+          return Promise.all(jobs).then(function () {
+            clearTimeout(killer);
+            clearTimeout(watchdog);
+            loaded.stop();
+            var result = sampler.finish();
+            result.loadedLatency = median(loaded.samples);
+            result.loadedSamples = loaded.samples.length;
+            result.bytesTransferred = bytes;
+            result.engineLabel = opts.label;
+            result.degraded = fatal > 0 && (performance.now() - startedAt) < cfg.downMs * 0.6;
+            if (bytes < 32768) {
+              throw new Error("Download streams could not reach the server (" + opts.label + ")");
+            }
+            return result;
+          });
+        }
+
+        /* ---------- upload ---------- */
+        function makeUploadBlob(size) {
+          var buf = new Uint8Array(size);
+          var block = new Uint8Array(65536);
+          if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(block);
+          else for (var i = 0; i < block.length; i++) block[i] = (Math.random() * 256) | 0;
+          for (var off = 0; off < size; off += block.length) {
+            buf.set(block.subarray(0, Math.min(block.length, size - off)), off);
+          }
+          return new Blob([buf], { type: "application/octet-stream" });
+        }
+        function measureUpload(id, opts) {
+          opts = opts || { engine: "xhr", label: "primary engine" };
+          var cfg = mode();
+          var bytes = 0, currentMbps = 0, fatal = 0, stalled = false;
+          var startedAt = performance.now();
+          var deadline = startedAt + cfg.upMs;
+          var blobCache = {};
+          function blobFor(size) {
+            if (!blobCache[size]) blobCache[size] = makeUploadBlob(size);
+            return blobCache[size];
+          }
+          function addBytes(n) {
+            if (n > 0) { bytes += n; totalDataBytes += n; updateDataUsed(); }
+          }
+          var loaded = startLoadedLatency(id, deadline);
+          var sampler = makeSampler("up", function () { return bytes; }, cfg.upMs, 54, 98, function (mbps) {
+            currentMbps = mbps;
+            setBig(mbps);
+            els.upVal.textContent = fmt(mbps);
+            els.upSub.textContent = fmtMBs(mbps) + " · measuring…";
+          });
+          phaseCleanups.push(sampler.stop, loaded.stop);
+          var phaseXhrs = [], phaseControllers = [];
+          function abortPhase() {
+            phaseXhrs.forEach(function (x) { try { x.abort(); } catch (e) {} });
+            phaseControllers.forEach(function (c) { try { c.abort(); } catch (e) {} });
+          }
+          var killer = setTimeout(abortPhase, cfg.upMs + 300);
+          var watchdog = setTimeout(function () {
+            if (!bytes && !stopped && id === runId) { stalled = true; abortPhase(); }
+          }, 4000);
+          phaseCleanups.push(function () { clearTimeout(killer); clearTimeout(watchdog); });
+
+          function stream(index) {
+            var initial = Math.min(3, cfg.upStreams);
+            var gate = Promise.resolve(true);
+            if (index >= initial) {
+              var secondBatch = index >= initial + 1;
+              gate = waitForStreamSlot(id, deadline, secondBatch ? 2200 : 1200, secondBatch ? 300 : 80, function () { return currentMbps; });
+            }
+            return gate.then(function (allowed) {
+              if (!allowed) return null;
+              var retries = 0;
+              var chunk = opts.engine === "fetch" ? Math.min(262144, cfg.upStart) : cfg.upStart;
+              function alive() {
+                return performance.now() < deadline && !stopped && id === runId && !stalled;
+              }
+              function attemptXhr() {
+                if (!alive()) return Promise.resolve(null);
+                return new Promise(function (resolve) {
+                  var xhr = new XMLHttpRequest();
+                  xhrs.push(xhr); phaseXhrs.push(xhr);
+                  var reqStart = performance.now(), counted = 0, thisChunk = chunk;
+                  xhr.open("POST", UP_URL + "?r=" + Math.random(), true);
+                  xhr.setRequestHeader("Content-Type", "application/octet-stream");
+                  function handleFail() {
+                    if (!alive()) { resolve(null); return; }
+                    if (retries < 2) {
+                      retries++;
+                      setTimeout(function () { resolve(attemptXhr()); }, 300);
+                    } else {
+                      fatal++;
+                      resolve(null);
+                    }
+                  }
+                  xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable) {
+                      var loadedBytes = Math.min(e.loaded, thisChunk);
+                      if (loadedBytes > counted) {
+                        addBytes(loadedBytes - counted);
+                        counted = loadedBytes;
+                      }
+                    }
+                    if (performance.now() >= deadline) { try { xhr.abort(); } catch (err) {} }
+                  };
+                  xhr.onload = function () {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                      if (thisChunk > counted) addBytes(thisChunk - counted);
+                      if (!alive()) { resolve(null); return; }
+                      chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk);
+                      retries = 0;
+                      resolve(attemptXhr());
+                    } else {
+                      handleFail();
+                    }
+                  };
+                  xhr.onerror = handleFail;
+                  xhr.ontimeout = handleFail;
+                  xhr.onabort = function () { resolve(null); };
+                  try { xhr.send(blobFor(thisChunk)); } catch (e) { handleFail(); }
+                });
+              }
+              function attemptFetch() {
+                if (!alive()) return Promise.resolve(null);
+                var ctl = new AbortController();
+                controllers.push(ctl); phaseControllers.push(ctl);
+                var reqStart = performance.now(), thisChunk = chunk;
+                return fetch(UP_URL + "?r=" + Math.random(), {
+                  method: "POST",
+                  headers: { "Content-Type": "application/octet-stream" },
+                  body: blobFor(thisChunk),
+                  cache: "no-store",
+                  signal: ctl.signal
+                }).then(function (res) {
+                  if (!res.ok) throw new Error("Upload request failed (" + res.status + ")");
+                  return res.arrayBuffer();
+                }).then(function () {
+                  addBytes(thisChunk);
+                  if (!alive()) return null;
+                  chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk);
+                  retries = 0;
+                  return attemptFetch();
+                }).catch(function (err) {
+                  if (!alive()) return null;
+                  if (err && err.name === "AbortError") return null;
+                  if (retries < 2) {
+                    retries++;
+                    return sleep(300).then(attemptFetch);
+                  }
+                  fatal++;
+                  return null;
+                });
+              }
+              return opts.engine === "fetch" ? attemptFetch() : attemptXhr();
+            });
+          }
+
+          var jobs = [];
+          for (var j = 0; j < cfg.upStreams; j++) jobs.push(stream(j));
+          return Promise.all(jobs).then(function () {
+            clearTimeout(killer);
+            clearTimeout(watchdog);
+            loaded.stop();
+            var result = sampler.finish();
+            result.loadedLatency = median(loaded.samples);
+            result.loadedSamples = loaded.samples.length;
+            result.bytesTransferred = bytes;
+            result.engineLabel = opts.label;
+            result.degraded = fatal > 0 && (performance.now() - startedAt) < cfg.upMs * 0.6;
+            if (bytes < 32768) {
+              throw new Error("Upload streams could not reach the server (" + opts.label + ")");
+            }
+            return result;
+          });
+        }
+
+        /* ---------- engine fallback wrappers ---------- */
+        function resetPhaseUI(kind) {
+          chartPoints = chartPoints.filter(function (pt) { return pt.kind !== kind; });
+          drawChart();
+          setBig(0);
+          if (kind === "down") {
+            els.downVal.textContent = "—";
+            els.downSub.textContent = "retrying…";
+            els.progress.style.width = "8%";
+          } else {
+            els.upVal.textContent = "—";
+            els.upSub.textContent = "retrying…";
+            els.progress.style.width = "54%";
+          }
+        }
+        function downloadWithFallback(id) {
+          var attempts = [];
+          if (streamSupported !== false) {
+            attempts.push({ engine: "fetch", url: DOWN_URL, label: "primary engine" });
+          }
+          attempts.push({ engine: "xhr", url: DOWN_URL, label: "compatibility engine" });
+          attempts.push({
+            engine: "xhr",
+            url: "https://cachefly.cachefly.net/10mb.test",
+            fixedBytes: 10485760,
+            label: "fallback server"
+          });
+          var best = null, lastErr = null, idx = 0;
+          function next() {
+            if (idx >= attempts.length) {
+              if (best) { engineNote = best.engineLabel; return best; }
+              throw lastErr || new Error("Download streams could not reach the server");
+            }
+            var opts = attempts[idx++];
+            if (idx > 1) {
+              resetPhaseUI("down");
+              els.status.textContent = opts.fixedBytes
+                ? "Primary server blocked the download — trying the fallback server…"
+                : "Download engine blocked — retrying with the compatibility engine…";
+            }
+            return measureDownload(id, opts).then(function (r) {
+              checkAlive(id);
+              if (!r.degraded || idx >= attempts.length) {
+                engineNote = r.engineLabel;
+                return r;
+              }
+              if (!best || r.bytesTransferred > best.bytesTransferred) best = r;
+              return next();
+            }).catch(function (err) {
+              if (err && err.message === "__stopped__") throw err;
+              checkAlive(id);
+              lastErr = err;
+              return next();
+            });
+          }
+          return next();
+        }
+        function uploadWithFallback(id) {
+          var attempts = [
+            { engine: "xhr", label: "primary engine" },
+            { engine: "fetch", label: "compatibility engine" }
+          ];
+          var best = null, idx = 0;
+          function next() {
+            if (idx >= attempts.length) return best;
+            var opts = attempts[idx++];
+            if (idx > 1) {
+              resetPhaseUI("up");
+              els.status.textContent = "Upload engine blocked — retrying with the compatibility engine…";
+            }
+            return measureUpload(id, opts).then(function (r) {
+              checkAlive(id);
+              if (!r.degraded || idx >= attempts.length) return r;
+              if (!best || r.bytesTransferred > best.bytesTransferred) best = r;
+              return next();
+            }).catch(function (err) {
+              if (err && err.message === "__stopped__") throw err;
+              checkAlive(id);
+              return next();
+            });
+          }
+          return next();
+        }
+
+        /* ---------- analysis ---------- */
+        function bufferGrade(added) {
+          if (added == null) return "—";
+          if (added < 5) return "A+";
+          if (added < 30) return "A";
+          if (added < 60) return "B";
+          if (added < 200) return "C";
+          if (added < 400) return "D";
+          return "F";
+        }
+        function scoreGrade(score) {
+          if (score >= 92) return "Exceptional";
+          if (score >= 82) return "Excellent";
+          if (score >= 70) return "Very good";
+          if (score >= 55) return "Good";
+          if (score >= 40) return "Fair";
+          return "Needs attention";
+        }
+        function calculateAnalysis() {
+          var loadedValues = [results.loadedDown, results.loadedUp].filter(function (v) { return v != null; });
+          results.loadedWorst = loadedValues.length ? Math.max.apply(null, loadedValues) : null;
+          results.bufferAdded = results.loadedWorst != null && results.pingMedian != null
+            ? Math.max(0, results.loadedWorst - results.pingMedian) : null;
+          results.bufferGrade = bufferGrade(results.bufferAdded);
+          var stabilityValues = [results.downStability, results.upStability].filter(function (v) { return v != null; });
+          results.stability = stabilityValues.length ? Math.round(mean(stabilityValues)) : null;
+
+          if (results.down != null && results.up != null && results.pingMedian != null) {
+            var downScore = clamp(Math.log10(Math.max(results.down, 1)) / 3 * 100, 0, 100);
+            var upScore = clamp(Math.log10(Math.max(results.up, 1)) / Math.log10(500) * 100, 0, 100);
+            var pingScore = clamp(100 - Math.max(0, results.pingMedian - 5) * 1.15, 0, 100);
+            var jitterScore = clamp(100 - (results.jitter || 0) * 4, 0, 100);
+            var bufferScore = results.bufferAdded == null ? pingScore : clamp(100 - results.bufferAdded * 0.35, 0, 100);
+            results.score = Math.round(downScore * .45 + upScore * .25 + pingScore * .15 + jitterScore * .05 + bufferScore * .10);
+            results.scoreGrade = scoreGrade(results.score);
+          }
+        }
+        function renderAdvanced() {
+          calculateAnalysis();
+          els.loadedVal.textContent = fmtMs(results.loadedWorst);
+          els.loadedSub.textContent = results.loadedDown != null || results.loadedUp != null
+            ? "↓ " + fmtMs(results.loadedDown) + " · ↑ " + fmtMs(results.loadedUp)
+            : "Ping while the line is saturated";
+          els.bufferVal.textContent = results.bufferGrade || "—";
+          els.bufferSub.textContent = results.bufferAdded == null
+            ? "Lag added under load"
+            : "+" + Math.round(results.bufferAdded) + " ms added under load";
+          els.stabilityVal.textContent = results.stability == null ? "—" : results.stability + "%";
+          els.stabilitySub.textContent = results.stability == null
+            ? "Consistency of sustained samples"
+            : results.stability >= 90 ? "Excellent consistency" : results.stability >= 75 ? "Good consistency" : results.stability >= 55 ? "Variable throughput" : "Unstable throughput";
+          els.scoreVal.textContent = results.score == null ? "—" : results.score + "/100";
+          els.scoreSub.textContent = results.scoreGrade || "Speed, latency and responsiveness";
+        }
+        function showVerdict() {
+          if (results.down == null) return;
+          els.verdict.hidden = false;
+          var down = results.down;
+          if (down >= 25) {
+            els.vStream.textContent = "≈ " + Math.floor(down / 25) + "× 4K streams";
+            els.vStreamLabel.textContent = "at once, at ~25 Mbps per 4K stream";
+          } else if (down >= 5) {
+            els.vStream.textContent = "≈ " + Math.floor(down / 5) + "× HD streams";
+            els.vStreamLabel.textContent = "at once, at ~5 Mbps per HD stream (4K needs ~25)";
+          } else {
+            els.vStream.textContent = down >= 1.5 ? "SD streaming" : "Basic browsing";
+            els.vStreamLabel.textContent = "HD streaming needs ~5 Mbps, 4K needs ~25 Mbps";
+          }
+          var secs = 8000 / Math.max(down, 0.01);
+          els.vFile.textContent = secs < 60
+            ? "≈ " + Math.max(1, Math.round(secs)) + " seconds"
+            : "≈ " + (secs / 60 >= 10 ? Math.round(secs / 60) : Math.round(secs / 6) / 10) + " minutes";
+          if (results.up != null) {
+            var call = results.up >= 3 ? "HD video calls" : results.up >= 1 ? "Video calls OK" : "Audio calls";
+            els.vCall.textContent = call;
+            if (results.pingMedian != null) {
+              var game = results.pingMedian < 30 ? "great for gaming" : results.pingMedian < 70 ? "fine for gaming" : "laggy for gaming";
+              if (results.bufferAdded != null && results.bufferAdded >= 200) game = "laggy under load";
+              els.vCallLabel.textContent = "Upload " + fmt(results.up) + " Mbps · ping " + fmtMs(results.pingMedian) + " — " + game;
+            } else {
+              els.vCallLabel.textContent = "Upload " + fmt(results.up) + " Mbps · ping unavailable";
+            }
+          } else {
+            els.vCall.textContent = "Upload unavailable";
+            els.vCallLabel.textContent = "The upload phase was blocked — download result above still stands";
+          }
+        }
+        function renderHistory() {
+          if (!history.length) {
+            els.historySummary.textContent = "No completed runs yet";
+            els.history.innerHTML = '<div class="history-empty">Your first completed result will land here.</div>';
+            return;
+          }
+          var bestDown = Math.max.apply(null, history.map(function (r) { return r.down; }));
+          var bestUp = Math.max.apply(null, history.map(function (r) { return r.up; }));
+          var avgDown = mean(history.map(function (r) { return r.down; }));
+          els.historySummary.textContent = history.length + (history.length === 1 ? " run" : " runs") +
+            " · best ↓ " + fmt(bestDown) + " · best ↑ " + fmt(bestUp) + " · avg ↓ " + fmt(avgDown) + " Mbps";
+          els.history.innerHTML = history.map(function (r, idx) {
+            var when = new Date(r.completedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            var delta = "";
+            if (history[idx + 1]) {
+              var diff = r.down - history[idx + 1].down;
+              delta = " · " + (diff >= 0 ? "+" : "") + fmt(Math.abs(diff)) + (diff >= 0 ? " vs prev" : " vs prev");
+              if (diff < 0) delta = " · −" + fmt(Math.abs(diff)) + " vs prev";
+            }
+            return '<div class="history-row">' +
+              '<span class="when">' + escapeHtml(when) + " · " + escapeHtml(MODES[r.mode].label) + delta + "</span>" +
+              '<span class="h-down">↓ ' + fmt(r.down) + " Mbps</span>" +
+              '<span class="h-up">↑ ' + fmt(r.up) + " Mbps</span>" +
+              '<span class="h-meta">' + fmtMs(r.pingMedian) + " ping</span>" +
+              '<span class="h-meta">Score ' + (r.score == null ? "—" : r.score) + " · Buffer " + escapeHtml(r.bufferGrade || "—") + "</span>" +
+              "</div>";
+          }).join("");
+        }
+
+        /* ---------- run ---------- */
+        function resetUI() {
+          results = freshResults();
+          totalDataBytes = 0;
+          chartPoints = [];
+          phaseCleanups = [];
+          updateDataUsed();
+          updateBrowserConnection();
+          els.error.hidden = true;
+          els.copyBtn.hidden = true;
+          els.cardBtn.hidden = true;
+          els.verdict.hidden = true;
+          els.downVal.textContent = "—"; els.downSub.textContent = "waiting…";
+          els.upVal.textContent = "—"; els.upSub.textContent = "waiting…";
+          els.pingVal.textContent = "—"; els.pingSub.textContent = "waiting…";
+          els.jitterVal.textContent = "—"; els.jitterSub.textContent = "waiting…";
+          els.loadedVal.textContent = "—"; els.loadedSub.textContent = "Ping while the line is saturated";
+          els.bufferVal.textContent = "—"; els.bufferSub.textContent = "Lag added under load";
+          els.stabilityVal.textContent = "—"; els.stabilitySub.textContent = "Consistency of sustained samples";
+          els.scoreVal.textContent = "—"; els.scoreSub.textContent = "Speed, latency and responsiveness";
+          els.chartNote.textContent = "Warm-up is excluded from the final sustained result.";
+          els.progress.style.width = "0%";
+          setBig(0);
+          setStep(els.stepPing, ""); setStep(els.stepDown, ""); setStep(els.stepUp, ""); setStep(els.stepAnalysis, "");
+          els.phase.classList.remove("idle");
+          drawChart();
+        }
+        function finish() {
+          running = false;
+          setModeButtonsDisabled(false);
+          els.stopBtn.hidden = true;
+          els.mainBtn.hidden = false;
+          els.mainBtn.textContent = "Run again";
+          setAccent("down");
+        }
+        function run() {
+          if (running) return;
+          running = true; stopped = false;
+          var id = ++runId;
+          controllers = []; xhrs = [];
+          engineNote = "";
+          resetUI();
+          setModeButtonsDisabled(true);
+          els.mainBtn.hidden = true;
+          els.stopBtn.hidden = false;
+          setAccent("down");
+          els.phaseText.textContent = "Latency";
+          els.status.textContent = "Finding the nearest server and measuring idle ping…";
+          setStep(els.stepPing, "active");
+
+          var tracePromise = fetchServerTrace(id);
+          measurePing(id).then(function (p) {
+            checkAlive(id);
+            results.ping = p.ping;
+            results.pingMedian = p.median;
+            results.jitter = p.jitter;
+            els.pingVal.textContent = Math.round(p.ping);
+            els.pingSub.textContent = "best · median " + fmtMs(p.median);
+            els.jitterVal.textContent = Math.round(p.jitter * 10) / 10;
+            els.jitterSub.textContent = p.jitter < 5 ? "very stable" : p.jitter < 15 ? "stable" : "variable";
+          }).catch(function (err) {
+            if (err && err.message === "__stopped__") throw err;
+            checkAlive(id);
+            results.ping = null;
+            results.pingMedian = null;
+            results.jitter = null;
+            els.pingVal.textContent = "—";
+            els.pingSub.textContent = "unavailable — trying download anyway";
+            els.jitterVal.textContent = "—";
+            els.jitterSub.textContent = "unavailable";
+          }).then(function () {
+            checkAlive(id);
+            setStep(els.stepPing, "done");
+            els.phaseText.textContent = "Download";
+            els.status.textContent = "Saturating your line with adaptive parallel streams…";
+            setStep(els.stepDown, "active");
+            return downloadWithFallback(id);
+          }).then(function (d) {
+            checkAlive(id);
+            results.down = d.mbps;
+            results.downAverage = d.average;
+            results.downPeak = d.peak;
+            results.downStability = d.stability;
+            results.loadedDown = d.loadedLatency;
+            els.downVal.textContent = fmt(d.mbps);
+            els.downSub.textContent = fmtMBs(d.mbps) + " · avg " + fmt(d.average) + " · peak " + fmt(d.peak);
+            els.chartNote.textContent = "Download sustained p90 " + fmt(d.mbps) + " Mbps · stability " + d.stability + "%" +
+              (engineNote && engineNote !== "primary engine" ? " · via " + engineNote : "");
+            els.detailMethod.textContent = mode().label + " · sustained p90" +
+              (engineNote && engineNote !== "primary engine" ? " · " + engineNote : "");
+            if (engineNote === "fallback server") {
+              els.detailServer.textContent = "Fallback server (primary blocked)";
+            }
+            setStep(els.stepDown, "done");
+            renderAdvanced();
+            showVerdict();
+
+            setAccent("up");
+            els.phaseText.textContent = "Upload";
+            els.status.textContent = "Now measuring upload capacity and latency under load…";
+            setStep(els.stepUp, "active");
+            setBig(0);
+            return uploadWithFallback(id);
+          }).then(function (u) {
+            checkAlive(id);
+            if (u) {
+              results.up = u.mbps;
+              results.upAverage = u.average;
+              results.upPeak = u.peak;
+              results.upStability = u.stability;
+              results.loadedUp = u.loadedLatency;
+              els.upVal.textContent = fmt(u.mbps);
+              els.upSub.textContent = fmtMBs(u.mbps) + " · avg " + fmt(u.average) + " · peak " + fmt(u.peak);
+            } else {
+              els.upVal.textContent = "—";
+              els.upSub.textContent = "upload blocked — download result kept";
+            }
+            setStep(els.stepUp, "done");
+            setStep(els.stepAnalysis, "active");
+            els.phaseText.textContent = "Analysis";
+            els.status.textContent = "Calculating bufferbloat, stability and your Seth Score…";
+            els.progress.style.width = "100%";
+            return tracePromise.then(function () { return sleep(250); });
+          }).then(function () {
+            checkAlive(id);
+            results.completedAt = Date.now();
+            renderAdvanced();
+            showVerdict();
+            setStep(els.stepAnalysis, "done");
+            els.phase.classList.add("idle");
+            els.phaseText.textContent = "Download";
+            setBig(results.down);
+            els.status.textContent = "Done — ↓ " + fmt(results.down) + " Mbps" +
+              (results.up != null ? " · ↑ " + fmt(results.up) + " Mbps" : " · upload unavailable") +
+              (results.pingMedian != null ? " · " + fmtMs(results.pingMedian) + " ping" : "") +
+              (results.score != null ? " · Seth Score " + results.score + "/100" : "");
+            els.chartNote.textContent = "Final = sustained 90th percentile after warm-up · avg ↓ " + fmt(results.downAverage) + " · avg ↑ " + fmt(results.upAverage) + " Mbps";
+            if (results.up != null) {
+              history.unshift(JSON.parse(JSON.stringify(results)));
+              renderHistory();
+            }
+            els.copyBtn.hidden = false;
+            els.cardBtn.hidden = false;
+            finish();
+          }).catch(function (err) {
+            phaseCleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+            if (err && err.message === "__stopped__") {
+              els.phase.classList.add("idle");
+              els.phaseText.textContent = "Stopped";
+              els.status.textContent = "Test stopped. Run it again whenever you're ready.";
+            } else {
+              els.phase.classList.add("idle");
+              els.phaseText.textContent = "Couldn't measure";
+              els.status.textContent = "Something blocked the test.";
+              if (!serverData.colo && !serverData.place) els.server.textContent = "Server unreachable";
+              els.error.hidden = false;
+              els.error.textContent = "Seth Ai tried its primary, compatibility and fallback engines and still couldn't reach a measurement server. Check you're online, pause any VPN or content blocker for this page, or open Seth Ai directly in Safari/Chrome instead of an in-app browser — then run it again." +
+                (err && err.message ? " (" + err.message + ")" : "");
+            }
+            finish();
+          });
+        }
+
+        /* ---------- exports ---------- */
+        function reportText() {
+          var place = serverData.place || [serverData.colo, serverData.country].filter(Boolean).join(" · ") || "nearest edge";
+          return "Seth Ai Speed Lab — Download " + fmt(results.down) + " Mbps (" + fmtMBs(results.down) + "), " +
+            "Upload " + fmt(results.up) + " Mbps (" + fmtMBs(results.up) + "), Ping " + fmtMs(results.pingMedian) +
+            " (best " + fmtMs(results.ping) + "), Jitter " + (results.jitter == null ? "—" : Math.round(results.jitter * 10) / 10) + " ms, " +
+            "Loaded latency " + fmtMs(results.loadedWorst) + ", Bufferbloat " + (results.bufferGrade || "—") +
+            ", Stability " + (results.stability == null ? "—" : results.stability + "%") + ", Seth Score " + (results.score == null ? "—" : results.score + "/100") + ". " +
+            "Server: " + place + ". Mode: " + MODES[results.mode].label + ".";
+        }
+        function downloadBlob(blob, filename) {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        }
+        function saveResultCard() {
+          if (results.down == null) return;
+          var canvas = document.createElement("canvas");
+          canvas.width = 1200; canvas.height = 630;
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#07111f"; ctx.fillRect(0, 0, 1200, 630);
+          ctx.fillStyle = "#0057ff"; ctx.fillRect(0, 0, 760, 12);
+          ctx.fillStyle = "#00b7eb"; ctx.fillRect(760, 0, 180, 12);
+          ctx.fillStyle = "#ff5a1f"; ctx.fillRect(940, 0, 260, 12);
+          ctx.strokeStyle = "#00b7eb"; ctx.lineWidth = 9; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(112, 78);
+          ctx.bezierCurveTo(96, 58, 72, 52, 58, 66);
+          ctx.bezierCurveTo(42, 82, 54, 98, 82, 104);
+          ctx.bezierCurveTo(112, 110, 124, 124, 112, 142);
+          ctx.bezierCurveTo(98, 162, 62, 160, 44, 140);
+          ctx.stroke();
+          ctx.fillStyle = "#ff5a1f"; ctx.beginPath(); ctx.arc(128, 143, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 54px Archivo, Arial, sans-serif";
+          ctx.fillText("Seth Ai", 155, 105);
+          ctx.fillStyle = "#9fb2c9"; ctx.font = "800 20px Archivo, Arial, sans-serif";
+          ctx.fillText("S P E E D   L A B", 158, 140);
+          ctx.fillStyle = "#31d69a"; ctx.font = "900 44px Archivo, Arial, sans-serif"; ctx.textAlign = "right";
+          ctx.fillText(results.score == null ? "—" : results.score + "/100", 1120, 96);
+          ctx.fillStyle = "#9fb2c9"; ctx.font = "700 19px Archivo, Arial, sans-serif";
+          ctx.fillText("SETH SCORE · " + String(results.scoreGrade || "").toUpperCase(), 1120, 130);
+          ctx.textAlign = "left";
+
+          function metric(x, label, value, unit, color, sub) {
+            ctx.fillStyle = color; ctx.font = "900 21px Archivo, Arial, sans-serif";
+            ctx.fillText(label, x, 245);
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 82px Archivo, Arial, sans-serif";
+            ctx.fillText(value, x, 335);
+            var width = ctx.measureText(value).width;
+            ctx.fillStyle = "#9fb2c9"; ctx.font = "800 28px Archivo, Arial, sans-serif";
+            ctx.fillText(unit, x + width + 14, 335);
+            ctx.font = "600 21px Archivo, Arial, sans-serif";
+            ctx.fillText(sub, x, 378);
+          }
+          metric(70, "↓ DOWNLOAD", fmt(results.down), "Mbps", "#4d8dff", fmtMBs(results.down) + " · peak " + fmt(results.downPeak));
+          metric(650, "↑ UPLOAD", fmt(results.up), "Mbps", "#ff7438", fmtMBs(results.up) + " · peak " + fmt(results.upPeak));
+
+          ctx.strokeStyle = "rgba(159,178,201,.28)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(70, 445); ctx.lineTo(1130, 445); ctx.stroke();
+          var place = serverData.place || [serverData.colo, serverData.country].filter(Boolean).join(" · ") || "Nearest edge";
+          var date = new Date(results.completedAt || Date.now()).toLocaleString();
+          ctx.fillStyle = "#dbe7f5"; ctx.font = "700 25px Archivo, Arial, sans-serif";
+          ctx.fillText("Ping " + fmtMs(results.pingMedian) + "   ·   Jitter " + (results.jitter == null ? "—" : Math.round(results.jitter * 10) / 10) + " ms   ·   Loaded " + fmtMs(results.loadedWorst) + "   ·   Bufferbloat " + (results.bufferGrade || "—"), 70, 505);
+          ctx.fillStyle = "#9fb2c9"; ctx.font = "600 21px Archivo, Arial, sans-serif";
+          ctx.fillText(place + "   ·   " + MODES[results.mode].label + "   ·   " + date, 70, 552);
+          canvas.toBlob(function (blob) {
+            if (blob) downloadBlob(blob, "Seth-Ai-Speed-Result.png");
+          }, "image/png");
+        }
+        function downloadApp() {
+          var clone = document.documentElement.cloneNode(true);
+          clone.removeAttribute("style");
+          function setText(selector, text) {
+            var el = clone.querySelector(selector);
+            if (el) el.textContent = text;
+          }
+          function setHidden(selector, hidden) {
+            var el = clone.querySelector(selector);
+            if (el) {
+              if (hidden) el.setAttribute("hidden", "");
+              else el.removeAttribute("hidden");
+            }
+          }
+          setText("#serverInfo", "Finding your nearest test server…");
+          setText("#phaseText", "Ready");
+          setText("#bigNum", "0");
+          setText("#bigMbs", "0 MB/s");
+          setText("#status", "Your Seth Ai test starts automatically.");
+          setText("#downVal", "—"); setText("#downSub", "waiting…");
+          setText("#upVal", "—"); setText("#upSub", "waiting…");
+          setText("#pingVal", "—"); setText("#pingSub", "waiting…");
+          setText("#jitterVal", "—"); setText("#jitterSub", "waiting…");
+          setText("#loadedVal", "—"); setText("#bufferVal", "—");
+          setText("#stabilityVal", "—"); setText("#scoreVal", "—");
+          setText("#detailServer", "Finding nearest edge…");
+          setText("#detailIp", "—"); setText("#detailProtocol", "—");
+          setText("#dataUsed", "0 MB");
+          setText("#historySummary", "No completed runs yet");
+          setText("#mainBtn", "Start test");
+          var historyEl = clone.querySelector("#historyList");
+          if (historyEl) historyEl.innerHTML = '<div class="history-empty">Your first completed result will land here.</div>';
+          ["#verdict", "#errorBox", "#stopBtn", "#copyBtn", "#cardBtn"].forEach(function (s) { setHidden(s, true); });
+          setHidden("#mainBtn", false);
+          ["#scaleFill", "#progressFill"].forEach(function (s) {
+            var el = clone.querySelector(s);
+            if (el) el.removeAttribute("style");
+          });
+          clone.querySelectorAll(".step").forEach(function (el) { el.classList.remove("active", "done"); });
+          clone.querySelectorAll("[data-mode]").forEach(function (el) {
+            el.removeAttribute("disabled");
+            el.setAttribute("aria-pressed", el.getAttribute("data-mode") === selectedMode ? "true" : "false");
+          });
+          var phase = clone.querySelector("#phaseLabel");
+          if (phase) phase.classList.remove("idle");
+          var html = "<!doctype html>\n" + clone.outerHTML;
+          downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "Seth-Ai-Speed-Test.html");
+          var original = els.downloadAppBtn.textContent;
+          els.downloadAppBtn.textContent = "Downloaded ✓";
+          setTimeout(function () { els.downloadAppBtn.textContent = original; }, 2200);
+        }
+
+        /* ---------- events ---------- */
+        modeButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () { setMode(btn.getAttribute("data-mode")); });
+        });
+        els.mainBtn.addEventListener("click", run);
+        els.stopBtn.addEventListener("click", function () {
+          stopped = true; runId++;
+          phaseCleanups.forEach(function (fn) { try { fn(); } catch (e) {} });
+          controllers.forEach(function (c) { try { c.abort(); } catch (e) {} });
+          xhrs.forEach(function (x) { try { x.abort(); } catch (e) {} });
+          setTimeout(function () {
+            if (running && stopped) {
+              els.phase.classList.add("idle");
+              els.phaseText.textContent = "Stopped";
+              els.status.textContent = "Test stopped. Run it again whenever you're ready.";
+              finish();
+            }
+          }, 650);
+        });
+        els.copyBtn.addEventListener("click", function () {
+          var text = reportText();
+          function done() {
+            els.copyBtn.textContent = "Copied ✓";
+            setTimeout(function () { els.copyBtn.textContent = "Copy results"; }, 2000);
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fallback);
+          } else fallback();
+        });
+        els.cardBtn.addEventListener("click", saveResultCard);
+        els.downloadAppBtn.addEventListener("click", downloadApp);
+        window.addEventListener("online", updateBrowserConnection);
+        window.addEventListener("offline", updateBrowserConnection);
+        document.addEventListener("visibilitychange", function () {
+          if (running && document.hidden) {
+            els.status.textContent = "Keep Seth Ai visible for the most accurate result—background tabs can be throttled.";
+          }
+        });
+
+        var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (connection && connection.saveData) setMode("saver");
+        else setMode("accuracy");
+        updateBrowserConnection();
+        drawChart();
+        setTimeout(run, 450);
+      })();
+    </script>
+  </body>
+</html>
