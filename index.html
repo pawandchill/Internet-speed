@@ -12,6 +12,8 @@
     <title>Seth Ai — Speed Lab</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://speed.cloudflare.com" crossorigin />
+    <link rel="preconnect" href="https://cachefly.cachefly.net" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
     <style>
       :root {
@@ -468,7 +470,7 @@
             <div><dt>Your IP</dt><dd class="mono" id="detailIp">—</dd></div>
             <div><dt>Protocol</dt><dd id="detailProtocol">—</dd></div>
             <div><dt>Browser connection</dt><dd id="detailConnection">Checking…</dd></div>
-            <div><dt>Method</dt><dd id="detailMethod">Pro Accuracy · sustained p90</dd></div>
+            <div><dt>Method</dt><dd id="detailMethod">Pro Accuracy · sustained</dd></div>
             <div><dt>Data used</dt><dd class="mono" id="dataUsed">0 MB</dd></div>
           </dl>
         </section>
@@ -494,20 +496,21 @@
         var DOWN_URL = "https://speed.cloudflare.com/__down";
         var UP_URL = "https://speed.cloudflare.com/__up";
         var TRACE_URL = "https://speed.cloudflare.com/cdn-cgi/trace";
+        var FALLBACK_URL = "https://cachefly.cachefly.net/10mb.test";
         var MODES = {
           accuracy: {
             label: "Pro Accuracy", description: "Pro Accuracy: 12s each way, up to 8 download / 6 upload streams.",
-            pingProbes: 15, downMs: 12000, upMs: 12000, downStreams: 8, upStreams: 6,
-            downChunk: 25000000, downStart: 2000000, upChunk: 8000000, upStart: 524288, warmupMs: 2500
+            pingProbes: 20, downMs: 12000, upMs: 12000, downStreams: 8, upStreams: 6,
+            downChunk: 25000000, downStart: 2000000, upChunk: 4000000, upStart: 524288, warmupMs: 2500
           },
           standard: {
             label: "Standard", description: "Standard: 8s each way, up to 6 download / 4 upload streams.",
-            pingProbes: 11, downMs: 8000, upMs: 8000, downStreams: 6, upStreams: 4,
-            downChunk: 15000000, downStart: 2000000, upChunk: 6000000, upStart: 524288, warmupMs: 2000
+            pingProbes: 14, downMs: 8000, upMs: 8000, downStreams: 6, upStreams: 4,
+            downChunk: 15000000, downStart: 2000000, upChunk: 3000000, upStart: 524288, warmupMs: 2000
           },
           saver: {
             label: "Data Saver", description: "Data Saver: 5s each way with fewer streams for limited data.",
-            pingProbes: 7, downMs: 5000, upMs: 5000, downStreams: 3, upStreams: 2,
+            pingProbes: 9, downMs: 5000, upMs: 5000, downStreams: 3, upStreams: 2,
             downChunk: 5000000, downStart: 1000000, upChunk: 2000000, upStart: 262144, warmupMs: 1000
           }
         };
@@ -544,12 +547,13 @@
         var streamSupported = null; /* null = unknown, set from first response */
         var probeViaXhr = false;
         var engineNote = "";
+        var preferredDownload = "primary"; /* set by ping: fastest responding endpoint wins */
         var results = freshResults();
 
         function freshResults() {
           return {
             down: null, up: null, downAverage: null, upAverage: null, downPeak: null, upPeak: null,
-            downStability: null, upStability: null, ping: null, pingMedian: null, jitter: null,
+            downStability: null, upStability: null, ping: null, pingIdle: null, jitter: null,
             loadedDown: null, loadedUp: null, loadedWorst: null, bufferAdded: null, bufferGrade: null,
             stability: null, score: null, scoreGrade: null, mode: selectedMode, completedAt: null
           };
@@ -569,6 +573,38 @@
           var s = sortedCopy(values);
           var idx = clamp(Math.ceil(p * s.length) - 1, 0, s.length - 1);
           return s[idx];
+        }
+        function trimmedMean(values, trimFraction) {
+          if (!values.length) return null;
+          var sorted = sortedCopy(values);
+          var trim = sorted.length >= 8 ? Math.max(1, Math.floor(sorted.length * trimFraction)) : 0;
+          var core = sorted.slice(trim, sorted.length - trim);
+          return mean(core.length ? core : sorted);
+        }
+        function correctLatency(elapsed, serverTimingHeader) {
+          /* The measurement server reports its own processing time in the
+             Server-Timing header; subtracting it leaves network latency,
+             much closer to what a native tester reports. */
+          if (!serverTimingHeader) return elapsed;
+          var total = 0, match, re = /dur=([0-9]+(?:\.[0-9]+)?)/g;
+          while ((match = re.exec(serverTimingHeader)) !== null) total += parseFloat(match[1]);
+          if (total <= 0 || total >= elapsed * 0.9) return elapsed;
+          return Math.max(1, elapsed - total);
+        }
+        function networkElapsed(url, t0) {
+          /* Resource Timing (exposed via Timing-Allow-Origin) lets us time
+             from request-sent to first byte, excluding browser scheduling
+             before the request leaves. Falls back to wall-clock elapsed. */
+          var elapsed = performance.now() - t0;
+          try {
+            var entries = performance.getEntriesByName(url);
+            var entry = entries[entries.length - 1];
+            if (entry && entry.requestStart > 0 && entry.responseStart >= entry.requestStart) {
+              var net = entry.responseStart - entry.requestStart;
+              if (net > 0 && net < elapsed && net > elapsed * 0.3) return net;
+            }
+          } catch (e) { /* wall-clock fallback */ }
+          return elapsed;
         }
         function mean(values) {
           if (!values.length) return null;
@@ -619,7 +655,7 @@
             btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === name ? "true" : "false");
           });
           els.modeDescription.textContent = mode().description;
-          els.detailMethod.textContent = mode().label + " · sustained p90";
+          els.detailMethod.textContent = mode().label + " · sustained";
         }
         function setModeButtonsDisabled(disabled) {
           modeButtons.forEach(function (btn) { btn.disabled = disabled; });
@@ -648,7 +684,7 @@
           if (place) {
             els.server.innerHTML = "Server <b>" + escapeHtml(place) + "</b>" +
               (serverData.ip ? " · <b>" + escapeHtml(serverData.ip) + "</b>" : "");
-            if (engineNote !== "fallback server") {
+            if (engineNote !== "fallback server" && engineNote !== "nearest server") {
               els.detailServer.textContent = place + (serverData.colo && serverData.place ? " (" + serverData.colo + ")" : "");
             }
           }
@@ -761,26 +797,44 @@
           var ctl = new AbortController();
           controllers.push(ctl);
           var t0 = performance.now();
-          return fetch(DOWN_URL + "?bytes=0&r=" + Math.random(), { cache: "no-store", signal: ctl.signal })
+          var serverTiming = null;
+          var url = DOWN_URL + "?bytes=0&r=" + Math.random();
+          return fetch(url, { cache: "no-store", signal: ctl.signal })
             .then(function (res) {
               captureHeaders(res);
+              try { serverTiming = res.headers.get("server-timing"); } catch (e) { /* uncorrected fallback */ }
               if (streamSupported === null) {
                 streamSupported = !!(res.body && typeof res.body.getReader === "function");
               }
               return res.arrayBuffer();
             })
-            .then(function () { return performance.now() - t0; });
+            .then(function () { return correctLatency(networkElapsed(url, t0), serverTiming); });
+        }
+        function fallbackLatencyProbe(id) {
+          var ctl = new AbortController();
+          controllers.push(ctl);
+          var t0 = performance.now();
+          var url = FALLBACK_URL + "?r=" + Math.random();
+          return fetch(url, { method: "HEAD", cache: "no-store", signal: ctl.signal })
+            .then(function (res) {
+              if (!res.ok) throw new Error("Fallback ping failed (" + res.status + ")");
+              return networkElapsed(url, t0);
+            });
         }
         function xhrLatencyProbe(id) {
           return new Promise(function (resolve, reject) {
             var xhr = new XMLHttpRequest();
             xhrs.push(xhr);
             var t0 = performance.now();
-            xhr.open("GET", DOWN_URL + "?bytes=0&r=" + Math.random(), true);
+            var url = DOWN_URL + "?bytes=0&r=" + Math.random();
+            xhr.open("GET", url, true);
             xhr.timeout = 8000;
             xhr.onload = function () {
-              if (xhr.status >= 200 && xhr.status < 300) resolve(performance.now() - t0);
-              else reject(new Error("Ping failed (" + xhr.status + ")"));
+              if (xhr.status >= 200 && xhr.status < 300) {
+                var serverTiming = null;
+                try { serverTiming = xhr.getResponseHeader("server-timing"); } catch (e) { /* uncorrected fallback */ }
+                resolve(correctLatency(networkElapsed(url, t0), serverTiming));
+              } else reject(new Error("Ping failed (" + xhr.status + ")"));
             };
             xhr.onerror = function () { reject(new Error("Ping could not reach the server")); };
             xhr.ontimeout = function () { reject(new Error("Ping timed out")); };
@@ -789,28 +843,52 @@
           });
         }
         function probeLatency(id) {
-          return probeViaXhr ? xhrLatencyProbe(id) : latencyProbe(id);
+          if (probeViaXhr) return xhrLatencyProbe(id);
+          /* Loaded latency probes the same endpoint idle ping chose,
+             so bufferbloat compares like with like. */
+          return preferredDownload === "fallback" ? fallbackLatencyProbe(id) : latencyProbe(id);
         }
         function measurePing(id) {
-          function runProbes() {
-            var cfg = mode();
-            var samples = [];
-            var total = cfg.pingProbes + 2;
+          var cfg = mode();
+          var probeCount = 0;
+          var probeTotal = cfg.pingProbes + 8;
+          function tickProgress() {
+            probeCount++;
+            els.progress.style.width = Math.min(8, probeCount / probeTotal * 8) + "%";
+          }
+          function summarize(samples) {
+            var jitter = 0;
+            for (var j = 1; j < samples.length; j++) jitter += Math.abs(samples[j] - samples[j - 1]);
+            return {
+              ping: Math.min.apply(null, samples),
+              /* Robust low percentile: idle ping without outlier inflation,
+                 the figure native testers headline. Median stays in the sub-line. */
+              idle: percentile(samples, 0.2),
+              median: median(samples),
+              jitter: samples.length > 1 ? jitter / (samples.length - 1) : 0,
+              samples: samples.length
+            };
+          }
+          function showLive(samples) {
+            els.pingVal.textContent = Math.round(percentile(samples, 0.2));
+            els.pingSub.textContent = "best " + fmtMs(Math.min.apply(null, samples)) +
+              " \u00b7 median " + fmtMs(median(samples)) + " \u00b7 probing\u2026";
+          }
+          function collect(probeFn, target, warmups, samples) {
+            samples = samples || [];
             var failed = false;
+            var totalCalls = warmups + Math.max(0, target - samples.length);
             var chain = Promise.resolve();
             function one(idx) {
               return function () {
                 checkAlive(id);
                 if (failed) return null;
-                return probeLatency(id).then(function (dt) {
-                  if (idx >= 2) {
-                    samples.push(dt);
-                    els.pingVal.textContent = Math.round(Math.min.apply(null, samples));
-                    els.pingSub.textContent = "median " + fmtMs(median(samples)) + " · probing…";
-                  }
-                  els.progress.style.width = ((idx + 1) / total * 8) + "%";
-                  return sleep(55);
+                return probeFn(id).then(function (dt) {
+                  tickProgress();
+                  if (idx >= warmups) { samples.push(dt); showLive(samples); }
+                  return sleep(35);
                 }).catch(function (err) {
+                  tickProgress();
                   if (err && err.message === "__stopped__") throw err;
                   failed = true;
                   if (samples.length >= 3) return null;
@@ -818,27 +896,72 @@
                 });
               };
             }
-            for (var i = 0; i < total; i++) chain = chain.then(one(i));
+            for (var i = 0; i < totalCalls; i++) chain = chain.then(one(i));
             return chain.then(function () {
               if (samples.length < 3) throw new Error("Ping could not reach the server");
-              var jitter = 0;
-              for (var j = 1; j < samples.length; j++) jitter += Math.abs(samples[j] - samples[j - 1]);
-              jitter = samples.length > 1 ? jitter / (samples.length - 1) : 0;
-              return {
-                ping: Math.min.apply(null, samples),
-                median: median(samples),
-                jitter: jitter,
-                samples: samples.length
-              };
+              return samples;
             });
+          }
+          function selectionProbe(probeFn) {
+            checkAlive(id);
+            return probeFn(id).then(function (dt) { tickProgress(); return dt; })
+              .catch(function (err) {
+                tickProgress();
+                if (err && err.message === "__stopped__") throw err;
+                checkAlive(id);
+                return Infinity;
+              });
+          }
+          function runProbes() {
+            if (probeViaXhr) {
+              return collect(function () { return xhrLatencyProbe(id); }, cfg.pingProbes, 3, []).then(summarize);
+            }
+            var cfSamples = [], fbSamples = [];
+            /* Warm both connections first (discarded), then alternate timed
+               probes so neither endpoint is judged on a cold handshake. */
+            return selectionProbe(latencyProbe)
+              .then(function () { return selectionProbe(fallbackLatencyProbe); })
+              .then(function () {
+                var chain = Promise.resolve();
+                for (var i = 0; i < 3; i++) {
+                  chain = chain
+                    .then(function () { return selectionProbe(latencyProbe); })
+                    .then(function (dt) { if (isFinite(dt)) cfSamples.push(dt); return sleep(35); })
+                    .then(function () { return selectionProbe(fallbackLatencyProbe); })
+                    .then(function (dt) { if (isFinite(dt)) fbSamples.push(dt); return sleep(35); });
+                }
+                return chain;
+              })
+              .then(function () {
+                checkAlive(id);
+                var cfMedian = cfSamples.length ? median(cfSamples) : Infinity;
+                var fbMedian = fbSamples.length ? median(fbSamples) : Infinity;
+                if (!isFinite(cfMedian) && !isFinite(fbMedian)) {
+                  throw new Error("Ping could not reach the server");
+                }
+                /* Prefer the fastest responding endpoint, but only switch
+                   servers for a clear win: upload still uses the primary. */
+                var useFallback = isFinite(fbMedian) && fbMedian < cfMedian * 0.8 && (cfMedian - fbMedian) > 12;
+                if (useFallback) {
+                  preferredDownload = "fallback";
+                  showLive(fbSamples);
+                  return collect(fallbackLatencyProbe, cfg.pingProbes, 0, fbSamples);
+                }
+                preferredDownload = "primary";
+                if (cfSamples.length) showLive(cfSamples);
+                return collect(latencyProbe, cfg.pingProbes, cfSamples.length ? 0 : 2, cfSamples);
+              })
+              .then(summarize);
           }
           return runProbes().catch(function (err) {
             if (err && err.message === "__stopped__") throw err;
             checkAlive(id);
             if (!probeViaXhr) {
               probeViaXhr = true;
+              preferredDownload = "primary";
               if (streamSupported === null) streamSupported = false;
-              els.status.textContent = "Primary connection blocked — retrying latency with the compatibility engine…";
+              els.status.textContent = "Primary connection blocked \u2014 retrying latency with the compatibility engine\u2026";
+              probeCount = 0;
               return runProbes();
             }
             throw err;
@@ -874,6 +997,7 @@
           var start = performance.now();
           var samples = [{ t: 0, b: 0 }];
           var smoothed = 0;
+          var liveWindowMs = Math.min(1600, Math.max(700, durationMs * 0.18));
           var lastChart = 0;
           var timer = setInterval(function () {
             var t = performance.now() - start;
@@ -881,11 +1005,11 @@
             samples.push({ t: t, b: b });
             var ref = samples[0];
             for (var i = samples.length - 1; i >= 0; i--) {
-              if (t - samples[i].t >= 800) { ref = samples[i]; break; }
+              if (t - samples[i].t >= liveWindowMs) { ref = samples[i]; break; }
             }
             var dt = (t - ref.t) / 1000;
             var inst = dt > 0.05 ? (b - ref.b) * 8 / dt / 1e6 : 0;
-            smoothed = smoothed === 0 ? inst : smoothed * 0.52 + inst * 0.48;
+            smoothed = smoothed === 0 ? inst : smoothed * 0.65 + inst * 0.35;
             onLive(smoothed, t);
             if (t - lastChart >= 180) {
               lastChart = t;
@@ -912,21 +1036,35 @@
               var endB = getBytes();
               samples.push({ t: endT, b: endB });
               var warmup = Math.min(mode().warmupMs, Math.max(0, endT - 1200));
+              /* Sustained rate from overlapping 1s windows after warm-up.
+                 The final is their trimmed mean (fastest/slowest tenth
+                 dropped), so short bursts counted into socket buffers --
+                 worst on upload -- cannot inflate the result the way a
+                 high percentile did. Peak is still reported separately. */
               var rates = [];
-              for (var t = warmup; t + 500 <= endT; t += 500) {
-                rates.push((bytesAt(t + 500) - bytesAt(t)) * 8 / 0.5 / 1e6);
+              for (var t = warmup; t + 1000 <= endT; t += 500) {
+                rates.push((bytesAt(t + 1000) - bytesAt(t)) * 8 / 1e6);
+              }
+              var peakRates = [];
+              for (var pt = warmup; pt + 500 <= endT; pt += 500) {
+                peakRates.push((bytesAt(pt + 500) - bytesAt(pt)) * 8 / 0.5 / 1e6);
               }
               var sustainedAverage = endT > warmup
                 ? (endB - bytesAt(warmup)) * 8 / ((endT - warmup) / 1000) / 1e6
                 : endB * 8 / Math.max(endT / 1000, 0.001) / 1e6;
               if (!rates.length) rates = [sustainedAverage];
+              if (!peakRates.length) peakRates = rates;
+              var sustained = trimmedMean(rates, 0.1);
+              if (sustainedAverage > 0) {
+                sustained = clamp(sustained, sustainedAverage * 0.5, sustainedAverage * 1.2);
+              }
               var avgRate = mean(rates);
               var variance = mean(rates.map(function (r) { return Math.pow(r - avgRate, 2); }));
               var cv = avgRate > 0 ? Math.sqrt(variance) / avgRate : 1;
               return {
-                mbps: percentile(rates, 0.9),
+                mbps: sustained,
                 average: sustainedAverage,
-                peak: Math.max.apply(null, rates),
+                peak: Math.max.apply(null, peakRates),
                 stability: clamp(Math.round(100 - cv * 115), 0, 100),
                 bytes: endB,
                 samples: rates.length
@@ -945,10 +1083,10 @@
         }
 
         /* ---------- download ---------- */
-        function nextChunkSize(prevBytes, elapsedMs, cap) {
+        function nextChunkSize(prevBytes, elapsedMs, cap, secondsWorth) {
           if (!elapsedMs || elapsedMs < 1) return cap;
           var rate = prevBytes / (elapsedMs / 1000);
-          return Math.round(clamp(rate * 1.5, 262144, cap));
+          return Math.round(clamp(rate * (secondsWorth || 1.5), 262144, cap));
         }
         function measureDownload(id, opts) {
           opts = opts || { engine: "fetch", url: DOWN_URL, label: "primary engine" };
@@ -1206,7 +1344,7 @@
                     if (xhr.status >= 200 && xhr.status < 300) {
                       if (thisChunk > counted) addBytes(thisChunk - counted);
                       if (!alive()) { resolve(null); return; }
-                      chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk);
+                      chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk, 1);
                       retries = 0;
                       resolve(attemptXhr());
                     } else {
@@ -1236,7 +1374,7 @@
                 }).then(function () {
                   addBytes(thisChunk);
                   if (!alive()) return null;
-                  chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk);
+                  chunk = nextChunkSize(thisChunk, performance.now() - reqStart, cfg.upChunk, 1);
                   retries = 0;
                   return attemptFetch();
                 }).catch(function (err) {
@@ -1289,17 +1427,24 @@
           }
         }
         function downloadWithFallback(id) {
-          var attempts = [];
-          if (streamSupported !== false) {
-            attempts.push({ engine: "fetch", url: DOWN_URL, label: "primary engine" });
-          }
-          attempts.push({ engine: "xhr", url: DOWN_URL, label: "compatibility engine" });
-          attempts.push({
+          var primaryFetch = { engine: "fetch", url: DOWN_URL, label: "primary engine" };
+          var primaryXhr = { engine: "xhr", url: DOWN_URL, label: "compatibility engine" };
+          var fallback = {
             engine: "xhr",
-            url: "https://cachefly.cachefly.net/10mb.test",
+            url: FALLBACK_URL,
             fixedBytes: 10485760,
-            label: "fallback server"
-          });
+            label: preferredDownload === "fallback" ? "nearest server" : "fallback server"
+          };
+          var attempts = [];
+          if (preferredDownload === "fallback") {
+            attempts.push(fallback);
+            if (streamSupported !== false) attempts.push(primaryFetch);
+            attempts.push(primaryXhr);
+          } else {
+            if (streamSupported !== false) attempts.push(primaryFetch);
+            attempts.push(primaryXhr);
+            attempts.push(fallback);
+          }
           var best = null, lastErr = null, idx = 0;
           function next() {
             if (idx >= attempts.length) {
@@ -1310,8 +1455,8 @@
             if (idx > 1) {
               resetPhaseUI("down");
               els.status.textContent = opts.fixedBytes
-                ? "Primary server blocked the download — trying the fallback server…"
-                : "Download engine blocked — retrying with the compatibility engine…";
+                ? "Trying the fallback server…"
+                : "Retrying download with another engine…";
             }
             return measureDownload(id, opts).then(function (r) {
               checkAlive(id);
@@ -1378,16 +1523,16 @@
         function calculateAnalysis() {
           var loadedValues = [results.loadedDown, results.loadedUp].filter(function (v) { return v != null; });
           results.loadedWorst = loadedValues.length ? Math.max.apply(null, loadedValues) : null;
-          results.bufferAdded = results.loadedWorst != null && results.pingMedian != null
-            ? Math.max(0, results.loadedWorst - results.pingMedian) : null;
+          results.bufferAdded = results.loadedWorst != null && results.pingIdle != null
+            ? Math.max(0, results.loadedWorst - results.pingIdle) : null;
           results.bufferGrade = bufferGrade(results.bufferAdded);
           var stabilityValues = [results.downStability, results.upStability].filter(function (v) { return v != null; });
           results.stability = stabilityValues.length ? Math.round(mean(stabilityValues)) : null;
 
-          if (results.down != null && results.up != null && results.pingMedian != null) {
+          if (results.down != null && results.up != null && results.pingIdle != null) {
             var downScore = clamp(Math.log10(Math.max(results.down, 1)) / 3 * 100, 0, 100);
             var upScore = clamp(Math.log10(Math.max(results.up, 1)) / Math.log10(500) * 100, 0, 100);
-            var pingScore = clamp(100 - Math.max(0, results.pingMedian - 5) * 1.15, 0, 100);
+            var pingScore = clamp(100 - Math.max(0, results.pingIdle - 5) * 1.15, 0, 100);
             var jitterScore = clamp(100 - (results.jitter || 0) * 4, 0, 100);
             var bufferScore = results.bufferAdded == null ? pingScore : clamp(100 - results.bufferAdded * 0.35, 0, 100);
             results.score = Math.round(downScore * .45 + upScore * .25 + pingScore * .15 + jitterScore * .05 + bufferScore * .10);
@@ -1432,10 +1577,10 @@
           if (results.up != null) {
             var call = results.up >= 3 ? "HD video calls" : results.up >= 1 ? "Video calls OK" : "Audio calls";
             els.vCall.textContent = call;
-            if (results.pingMedian != null) {
-              var game = results.pingMedian < 30 ? "great for gaming" : results.pingMedian < 70 ? "fine for gaming" : "laggy for gaming";
+            if (results.pingIdle != null) {
+              var game = results.pingIdle < 30 ? "great for gaming" : results.pingIdle < 70 ? "fine for gaming" : "laggy for gaming";
               if (results.bufferAdded != null && results.bufferAdded >= 200) game = "laggy under load";
-              els.vCallLabel.textContent = "Upload " + fmt(results.up) + " Mbps · ping " + fmtMs(results.pingMedian) + " — " + game;
+              els.vCallLabel.textContent = "Upload " + fmt(results.up) + " Mbps · ping " + fmtMs(results.pingIdle) + " — " + game;
             } else {
               els.vCallLabel.textContent = "Upload " + fmt(results.up) + " Mbps · ping unavailable";
             }
@@ -1467,7 +1612,7 @@
               '<span class="when">' + escapeHtml(when) + " · " + escapeHtml(MODES[r.mode].label) + delta + "</span>" +
               '<span class="h-down">↓ ' + fmt(r.down) + " Mbps</span>" +
               '<span class="h-up">↑ ' + fmt(r.up) + " Mbps</span>" +
-              '<span class="h-meta">' + fmtMs(r.pingMedian) + " ping</span>" +
+              '<span class="h-meta">' + fmtMs(r.pingIdle) + " ping</span>" +
               '<span class="h-meta">Score ' + (r.score == null ? "—" : r.score) + " · Buffer " + escapeHtml(r.bufferGrade || "—") + "</span>" +
               "</div>";
           }).join("");
@@ -1514,6 +1659,7 @@
           var id = ++runId;
           controllers = []; xhrs = [];
           engineNote = "";
+          preferredDownload = "primary";
           resetUI();
           setModeButtonsDisabled(true);
           els.mainBtn.hidden = true;
@@ -1523,21 +1669,21 @@
           els.status.textContent = "Finding the nearest server and measuring idle ping…";
           setStep(els.stepPing, "active");
 
-          var tracePromise = fetchServerTrace(id);
+          var tracePromise = Promise.resolve();
           measurePing(id).then(function (p) {
             checkAlive(id);
             results.ping = p.ping;
-            results.pingMedian = p.median;
+            results.pingIdle = p.idle;
             results.jitter = p.jitter;
-            els.pingVal.textContent = Math.round(p.ping);
-            els.pingSub.textContent = "best · median " + fmtMs(p.median);
+            els.pingVal.textContent = Math.round(p.idle);
+            els.pingSub.textContent = "best " + fmtMs(p.ping) + " · median " + fmtMs(p.median);
             els.jitterVal.textContent = Math.round(p.jitter * 10) / 10;
             els.jitterSub.textContent = p.jitter < 5 ? "very stable" : p.jitter < 15 ? "stable" : "variable";
           }).catch(function (err) {
             if (err && err.message === "__stopped__") throw err;
             checkAlive(id);
             results.ping = null;
-            results.pingMedian = null;
+            results.pingIdle = null;
             results.jitter = null;
             els.pingVal.textContent = "—";
             els.pingSub.textContent = "unavailable — trying download anyway";
@@ -1545,6 +1691,7 @@
             els.jitterSub.textContent = "unavailable";
           }).then(function () {
             checkAlive(id);
+            tracePromise = fetchServerTrace(id);
             setStep(els.stepPing, "done");
             els.phaseText.textContent = "Download";
             els.status.textContent = "Saturating your line with adaptive parallel streams…";
@@ -1559,12 +1706,14 @@
             results.loadedDown = d.loadedLatency;
             els.downVal.textContent = fmt(d.mbps);
             els.downSub.textContent = fmtMBs(d.mbps) + " · avg " + fmt(d.average) + " · peak " + fmt(d.peak);
-            els.chartNote.textContent = "Download sustained p90 " + fmt(d.mbps) + " Mbps · stability " + d.stability + "%" +
+            els.chartNote.textContent = "Download sustained " + fmt(d.mbps) + " Mbps · stability " + d.stability + "%" +
               (engineNote && engineNote !== "primary engine" ? " · via " + engineNote : "");
-            els.detailMethod.textContent = mode().label + " · sustained p90" +
+            els.detailMethod.textContent = mode().label + " · sustained" +
               (engineNote && engineNote !== "primary engine" ? " · " + engineNote : "");
             if (engineNote === "fallback server") {
               els.detailServer.textContent = "Fallback server (primary blocked)";
+            } else if (engineNote === "nearest server") {
+              els.detailServer.textContent = "Fallback server (fastest response)";
             }
             setStep(els.stepDown, "done");
             renderAdvanced();
@@ -1607,9 +1756,9 @@
             setBig(results.down);
             els.status.textContent = "Done — ↓ " + fmt(results.down) + " Mbps" +
               (results.up != null ? " · ↑ " + fmt(results.up) + " Mbps" : " · upload unavailable") +
-              (results.pingMedian != null ? " · " + fmtMs(results.pingMedian) + " ping" : "") +
+              (results.pingIdle != null ? " · " + fmtMs(results.pingIdle) + " ping" : "") +
               (results.score != null ? " · Seth Score " + results.score + "/100" : "");
-            els.chartNote.textContent = "Final = sustained 90th percentile after warm-up · avg ↓ " + fmt(results.downAverage) + " · avg ↑ " + fmt(results.upAverage) + " Mbps";
+            els.chartNote.textContent = "Final = sustained average after warm-up · avg ↓ " + fmt(results.downAverage) + " · avg ↑ " + fmt(results.upAverage) + " Mbps";
             if (results.up != null) {
               history.unshift(JSON.parse(JSON.stringify(results)));
               renderHistory();
@@ -1640,7 +1789,7 @@
         function reportText() {
           var place = serverData.place || [serverData.colo, serverData.country].filter(Boolean).join(" · ") || "nearest edge";
           return "Seth Ai Speed Lab — Download " + fmt(results.down) + " Mbps (" + fmtMBs(results.down) + "), " +
-            "Upload " + fmt(results.up) + " Mbps (" + fmtMBs(results.up) + "), Ping " + fmtMs(results.pingMedian) +
+            "Upload " + fmt(results.up) + " Mbps (" + fmtMBs(results.up) + "), Ping " + fmtMs(results.pingIdle) +
             " (best " + fmtMs(results.ping) + "), Jitter " + (results.jitter == null ? "—" : Math.round(results.jitter * 10) / 10) + " ms, " +
             "Loaded latency " + fmtMs(results.loadedWorst) + ", Bufferbloat " + (results.bufferGrade || "—") +
             ", Stability " + (results.stability == null ? "—" : results.stability + "%") + ", Seth Score " + (results.score == null ? "—" : results.score + "/100") + ". " +
@@ -1703,7 +1852,7 @@
           var place = serverData.place || [serverData.colo, serverData.country].filter(Boolean).join(" · ") || "Nearest edge";
           var date = new Date(results.completedAt || Date.now()).toLocaleString();
           ctx.fillStyle = "#dbe7f5"; ctx.font = "700 25px Archivo, Arial, sans-serif";
-          ctx.fillText("Ping " + fmtMs(results.pingMedian) + "   ·   Jitter " + (results.jitter == null ? "—" : Math.round(results.jitter * 10) / 10) + " ms   ·   Loaded " + fmtMs(results.loadedWorst) + "   ·   Bufferbloat " + (results.bufferGrade || "—"), 70, 505);
+          ctx.fillText("Ping " + fmtMs(results.pingIdle) + "   ·   Jitter " + (results.jitter == null ? "—" : Math.round(results.jitter * 10) / 10) + " ms   ·   Loaded " + fmtMs(results.loadedWorst) + "   ·   Bufferbloat " + (results.bufferGrade || "—"), 70, 505);
           ctx.fillStyle = "#9fb2c9"; ctx.font = "600 21px Archivo, Arial, sans-serif";
           ctx.fillText(place + "   ·   " + MODES[results.mode].label + "   ·   " + date, 70, 552);
           canvas.toBlob(function (blob) {
